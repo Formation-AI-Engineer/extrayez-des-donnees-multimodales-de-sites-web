@@ -1,0 +1,59 @@
+[project]
+name = "checkit-multimodal-etl"
+version = "0.1.0"
+description = "Pipeline ETL d'extraction de données multimodales (texte + image) pour entraîner un détecteur de fake news — CheckIt.AI"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+
+# Les versions suivent les contraintes officielles d'Apache Airflow 3.3.2 (Python 3.12) :
+# le même code `checkit/` tourne en local (uv) et dans les conteneurs Airflow (cf. docker/).
+dependencies = [
+    # --- Extraction (étape 2) : APIs REST, flux RSS, scraping HTML ---
+    "requests>=2.32.0",
+    "feedparser>=6.0.11",
+    "beautifulsoup4>=4.12.0",
+    "lxml>=5.0.0",
+    "tenacity>=9.0.0",          # retries avec backoff exponentiel (quotas / erreurs réseau)
+    # --- Transformation (étape 3) ---
+    "pandas>=2.2.0",
+    "pyarrow>=15.0.0",          # export Parquet
+    "pillow>=10.0.0",           # validation des images (format, dimensions)
+    "pydantic>=2.7.0",          # schéma d'une publication + validation
+    # --- Chargement (étape 4) : base PostgreSQL ---
+    "sqlalchemy>=2.0.0,<2.1",
+    "psycopg[binary]>=3.2.0",
+    # --- Configuration ---
+    "pydantic-settings>=2.3.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+# Tableau de bord KPI (étape 5).
+dashboard = [
+    "streamlit>=1.35.0",
+    "plotly>=5.20.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.5.0",
+    "jupyter>=1.0.0",
+    "ipykernel>=6.0.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["checkit"]

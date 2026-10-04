@@ -1,0 +1,74 @@
+# Fiche de suivi — Projet 12
+
+**Sujet** : Extrayez des données multimodales de sites web — pipeline ETL texte + image pour le détecteur de fake news de **CheckIt.AI**
+**Finalité** : ≥ 3 sources qualifiées → extraction automatisée → transformation reproductible → chargement en base sécurisée,
+orchestré par **Airflow**, suivi par un **tableau de bord KPI** et un **plan de monitoring**.
+**Structure officielle** : 1 ressource pédagogique (Airflow) + 1 mission en 5 étapes + livrables/bilan,
+plus une **étape 0** de préparation d'environnement.
+**Entreprise fictive** : CheckIt.AI (Ingénieur Data junior).
+**Dépôt** : à créer (`git init` fait, branche `main`, aucun remote).
+
+## Documents du projet
+
+| Document | Description |
+|----------|-------------|
+| [`contexte_general.md`](contexte_general.md) | Contexte, objectifs, mission, livrables, stack, vigilance |
+| [`points_mentor.md`](points_mentor.md) | Contraintes, décisions, écarts & questions pour le mentor |
+| [`etape0_preparation_environnement.md`](etape0_preparation_environnement.md) | uv + Docker Compose (Airflow 3.3 + PostgreSQL sécurisé) + structure |
+| [`ressource_airflow_pipeline.md`](ressource_airflow_pipeline.md) | Notes sur *Building a Simple Data Pipeline* (Airflow) |
+| [`mission_etape1_exploration_sources.md`](mission_etape1_exploration_sources.md) | Sources candidates, critères de qualification, rapport (L1) |
+| [`mission_etape2_scripts_extraction.md`](mission_etape2_scripts_extraction.md) | Extracteurs modulaires, logs, retries, quotas (L2) |
+| [`mission_etape3_pipeline_transformation.md`](mission_etape3_pipeline_transformation.md) | Nettoyage, validation texte-image, Parquet (L3) + modèle conceptuel (L4) |
+| [`mission_etape4_orchestration_airflow.md`](mission_etape4_orchestration_airflow.md) | DAG ETL, chargement PostgreSQL, sécurité de la base (L5) |
+| [`mission_etape5_kpi_monitoring.md`](mission_etape5_kpi_monitoring.md) | KPI, tableau de bord Streamlit (L6), plan de monitoring (L7) |
+| [`livrables_bilan.md`](livrables_bilan.md) | Packaging, nommage, autoévaluation, démonstration, bilan |
+
+## Livrables
+
+| Livrable | Étape | Statut |
+|----------|-------|--------|
+| `pyproject.toml` + env uv (Python 3.12) + `.env` / `.env.example` | 0 | [x] |
+| Docker Compose : Airflow 3.3.2 (LocalExecutor) + PostgreSQL métadonnées + entrepôt sécurisé (rôles etl / reader) | 0 | [x] |
+| Structure de dossiers + `.gitignore` + `README.md` + paquet `checkit` (config, logging) | 0 | [x] |
+| DAG `checkit_smoke_test` exécuté avec succès (import `checkit` + droits des 2 rôles) | 0 | [x] |
+| Premier commit | 0 | [ ] |
+| Notes sur la ressource Airflow (tutoriel suivi / transposé Airflow 3) | R | [ ] |
+| Inventaire ≥ 3 sources (idéalement 5+) : modalités, format, langue, labels, droits, méthode d'extraction | 1 | [ ] |
+| Tests de faisabilité (appel API / RSS / HTML réels, présence d'images exploitables) | 1 | [ ] |
+| Définition des champs indispensables par publication + format de sortie | 1 | [ ] |
+| **L1** — Rapport d'exploration des sources | 1 | [ ] |
+| Extracteurs par source (connexion → parsing → nettoyage minimal → sauvegarde brute JSONL) | 2 | [ ] |
+| Téléchargement / vérification des images (format, accessibilité) | 2 | [ ] |
+| Logs, try/except, retries + backoff, paramètres configurables, respect des quotas | 2 | [ ] |
+| **L2** — Scripts d'extraction automatisée | 2 | [ ] |
+| Pipeline lecture → traitement → export (Parquet), journalisé et reproductible | 3 | [ ] |
+| Normalisation des labels de véracité (mapping des notations des fact-checkers) | 3 | [ ] |
+| **L3** — Pipeline de transformation reproductible | 3 | [ ] |
+| **L4** — Schéma de données (modèle conceptuel Mermaid → PDF) | 3 | [ ] |
+| Schéma physique PostgreSQL + chargement idempotent (upsert) | 4 | [ ] |
+| **L5** — DAG ETL Airflow + preuves d'exécution (logs, captures UI) | 4 | [ ] |
+| Collecte des métriques d'exécution (table `pipeline_runs` / métriques par tâche) | 5 | [ ] |
+| **L6** — Tableau de bord KPI Streamlit | 5 | [ ] |
+| **L7** — Plan de monitoring (seuils, alertes, fréquences, gestion des erreurs) | 5 | [ ] |
+| Tests unitaires (nettoyage, validation, mapping des labels) + lint ruff | 2–5 | [~] |
+| Zip `Titre_du_projet_nom_prenom` + fichiers `Camara_Lamine_n°_livrable_102026` | Bilan | [ ] |
+| Fiche d'autoévaluation + préparation de la démonstration | Bilan | [ ] |
+
+Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait
+
+## Vision d'ensemble
+
+```
+Étape 0 ──► Ressource ──► Étape 1 ──► Étape 2 ──► Étape 3 ──► Étape 4 ──► Étape 5 ──► Bilan
+   │            │            │           │            │            │            │          │
+ uv + docker  tutoriel    ≥ 3 sources  extracteurs  nettoyage    DAG Airflow  KPI        zip +
+ Airflow 3    Airflow     qualifiées   modulaires   validation   extract →    dashboard  autoéval
+ PostgreSQL   (DAG ETL)   + rapport    JSONL +      texte-image  transform →  Streamlit  + démo
+ sécurisé                 (L1)         images (L2)  Parquet (L3) load (L5)    + plan de  mentor
+                                                    schéma (L4)               monitoring
+                                                                              (L6, L7)
+```
+
+## Points de vigilance transverses
+Voir [`contexte_general.md`](contexte_general.md#points-de-vigilance-transverses-énoncé) — en particulier
+**opinion ≠ désinformation**, **association texte-image dans la même entrée**, **droits d'usage**, **sécurité de la base**.

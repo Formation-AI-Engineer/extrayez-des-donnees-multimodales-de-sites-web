@@ -1,0 +1,32 @@
+import pytest
+
+from checkit.config import PROJECT_ROOT, Settings
+
+
+def make_settings(**overrides) -> Settings:
+    # _env_file=None : les tests ne dépendent pas du .env local
+    return Settings(_env_file=None, **overrides)
+
+
+def test_rss_feed_list_ignores_blanks():
+    settings = make_settings(rss_feeds=" https://a.example/rss , ,https://b.example/feed ")
+    assert settings.rss_feed_list == ["https://a.example/rss", "https://b.example/feed"]
+
+
+def test_relative_data_dir_is_resolved_from_project_root():
+    settings = make_settings(data_dir="data")
+    assert settings.raw_dir == PROJECT_ROOT / "data" / "raw"
+    assert settings.images_dir == PROJECT_ROOT / "data" / "images"
+
+
+def test_warehouse_url_uses_role_credentials():
+    settings = make_settings(
+        warehouse_etl_user="etl",
+        warehouse_etl_password="secret",
+        warehouse_reader_user="reader",
+        warehouse_reader_password="ro",
+    )
+    assert settings.warehouse_url("etl").startswith("postgresql+psycopg://etl:secret@")
+    assert "reader:ro@" in settings.warehouse_url("reader")
+    with pytest.raises(ValueError):
+        settings.warehouse_url("admin")

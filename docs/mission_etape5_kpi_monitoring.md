@@ -1,0 +1,54 @@
+# Mission — Étape 5 : Évaluez et visualisez les performances
+
+## Énoncé
+Définir des **indicateurs de performance (KPI)** pour évaluer l'efficacité du pipeline (**précision
+des données, rapidité, coût**). Créer un **tableau de bord** pour les visualiser et un **plan de
+monitoring** pour suivre le pipeline en production.
+
+- **Prérequis** : pipeline ETL finalisé (étape 4).
+- **Livrable L6** : **tableau de bord KPI de l'ETL** (.py/.ipynb) — ex. % de données valides, temps d'exécution.
+- **Livrable L7** : **plan de monitoring** (Markdown/PDF) — logs, alertes, fréquences de vérification.
+- **Recommandations** : mesurer **précision** (% d'entrées valides), **rapidité** (temps par tâche),
+  **coût** (ressources) ; librairies graphiques recommandées par Streamlit ; inclure **seuils d'alerte**,
+  **gestion des erreurs**, **fréquence des vérifications**.
+- **Vigilance** : tableau de bord **lisible par un public non technique** ; plan de monitoring
+  **cohérent avec les automatisations**.
+- **Outils / ressources** : Streamlit, doc Streamlit, *Streamlit : vos premiers pas*.
+
+## KPI proposés
+| Famille | KPI | Calcul | Seuil d'alerte (à calibrer) |
+|---------|-----|--------|------------------------------|
+| Précision / qualité | Taux d'entrées valides | valides / extraites | < 70 % |
+| | Taux d'images exploitables | images valides / publications | < 80 % |
+| | Couverture des labels | publications labellisées / total | suivi |
+| | Taux de doublons | doublons / extraites | > 30 % |
+| | Équilibre des classes | répartition `vrai` / `faux` / … | une classe < 10 % |
+| Rapidité | Durée du run et par tâche | fin − début (Airflow / `task_metrics`) | > 2× médiane |
+| | Débit | publications / minute | suivi |
+| | Fraîcheur | collecte − publication (médiane) | > 48 h |
+| Fiabilité | Taux de succès des runs / tâches | runs réussis / total | échec 2 runs consécutifs |
+| | Erreurs par source | HTTP 4xx/5xx, timeouts | > 10 % des requêtes |
+| Coût | Quota API consommé | crédits utilisés / quota | > 80 % du quota |
+| | Volume stocké | taille `data/images` + base | croissance anormale |
+| | Ressources | CPU / RAM / durée × ressources | suivi |
+
+## Tableau de bord (Streamlit)
+- Lecture seule via le rôle **`checkit_reader`**.
+- Haut de page : **tuiles** (publications collectées, % valides, dernier run, statut) en langage simple.
+- Évolution par run (courbes), comparaison par source (barres), durée par tâche, répartition des labels,
+  échantillon de publications (texte + vignette) pour **montrer** le multimodal pendant la démo.
+
+## Plan de monitoring (L7 — trame)
+1. **Ce qu'on surveille** : KPI ci-dessus + santé des services (healthchecks Docker, scheduler).
+2. **Où** : logs Airflow par tâche, `logs/checkit.log`, tables `pipeline_runs` / `task_metrics`, tableau de bord.
+3. **Alertes** : seuils, canal (callback `on_failure_callback` → e-mail / Slack / log), destinataire.
+4. **Fréquences** : à chaque run (contrôles automatiques dans le DAG), quotidien (revue du dashboard),
+   hebdomadaire (dérive des sources, structure HTML/API modifiée, équilibre des classes), mensuel (CGU, quotas, coûts).
+5. **Gestion des erreurs** : retries, isolement des sources, reprise idempotente, procédure de relance.
+6. **Cohérence** avec les automatisations du DAG (chaque alerte correspond à un mécanisme réel).
+
+## Tâches
+- [ ] Collecte des métriques dans le pipeline (tables `pipeline_runs`, `task_metrics`)
+- [ ] Tâche `compute_kpis` dans le DAG
+- [ ] `dashboard/app.py` (Streamlit + Plotly)
+- [ ] Plan de monitoring `docs/plan_monitoring.md` → PDF

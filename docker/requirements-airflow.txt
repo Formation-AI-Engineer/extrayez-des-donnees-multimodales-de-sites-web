@@ -1,0 +1,14 @@
+# Dépendances du paquet `checkit` installées dans l'image Airflow (miroir de pyproject.toml, sans extras).
+requests
+feedparser
+beautifulsoup4
+lxml
+tenacity
+pandas
+pyarrow
+pillow
+pydantic
+sqlalchemy
+psycopg[binary]
+pydantic-settings
+python-dotenv

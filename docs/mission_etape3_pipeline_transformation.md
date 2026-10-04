@@ -1,0 +1,86 @@
+# Mission — Étape 3 : Implémentez un pipeline de transformation
+
+## Énoncé
+Développer un **pipeline Python modulaire** qui transforme les données extraites en format exploitable
+(**nettoyage, normalisation, mapping, génération de colonnes**). Pipeline **reproductible** et
+**journalisé**. Documenter les données avec un **schéma conceptuel** précisant les champs (titre,
+contenu, URL image, métadonnées), leurs **types** et leur **rôle dans le cas d'usage** (classification, NLP).
+
+- **Prérequis** : données brutes extraites (étape 2).
+- **Livrable L3** : **pipeline de transformation reproductible** (.py/.ipynb) — nettoyage, renommage, vérifications, export.
+- **Livrable L4** : **schéma de données finalisé** (PDF ou Mermaid) — modèle **conceptuel** : champs, types, relations, aligné sur l'usage IA.
+- **Recommandations** : étapes **lecture → traitement → export** ; fonctions modulaires (ex.
+  `nettoie_texte()`, `valide_image()`) ; `logging` pour **chaque transformation** ; Mermaid / draw.io.
+- **Vigilance** : **schéma technique (SQL) ≠ modèle conceptuel** ; **exploration ≠ transformation** ;
+  **vérifier l'association texte-image**.
+- **Ressource** : cours *Nettoyez et analysez votre jeu de données*.
+
+> **Modèle conceptuel** : entités, attributs, relations, contraintes en langage **métier**, indépendant
+> de la technologie. **Schéma physique** : tables, colonnes, types SGBD, index, clés — spécifique à PostgreSQL (étape 4).
+
+## Transformations prévues
+| Fonction | Rôle |
+|----------|------|
+| `lire_brut()` | Charger les JSONL d'un run, ajouter `source`, `extraction_run_id` |
+| `mapper_source()` | Renommer les champs propres à chaque source vers le schéma commun |
+| `nettoie_texte()` | Supprimer HTML, espaces, caractères de contrôle ; normaliser Unicode (NFC) ; longueur min |
+| `normalise_date()` | Dates → UTC ISO 8601 ; rejet des dates futures / invalides |
+| `detecte_langue()` | Langue déclarée ou détectée ; code ISO 639-1 |
+| `normalise_label()` | Notations des fact-checkers (« False », « Pants on Fire », « Faux », « Trompeur »…) → `faux` / `trompeur` / `vrai` / `non_verifiable` + projection binaire |
+| `valide_image()` | Fichier présent, ouvrable par Pillow, format autorisé, dimensions min, hash ; `image_valid` |
+| `verifie_association()` | Image rattachée à la même entrée (même URL d'article) ; pas d'image générique (logo, placeholder) |
+| `deduplique()` | Par URL canonique puis par hash de contenu (texte + image) |
+| `genere_colonnes()` | `domain`, `text_length`, `has_label`, `content_hash`… |
+| `exporte()` | Parquet partitionné par date d'extraction + rapport de qualité du run (compteurs) |
+
+Chaque fonction logue **entrées / sorties / rejets avec motif** → alimente les KPI de l'étape 5.
+
+## Modèle conceptuel (ébauche — L4 à finaliser)
+```mermaid
+erDiagram
+    SOURCE ||--o{ PUBLICATION : publie
+    PUBLICATION ||--o{ IMAGE : illustre
+    PUBLICATION ||--o| VERDICT : "est évaluée par"
+    EXTRACTION_RUN ||--o{ PUBLICATION : collecte
+
+    SOURCE {
+        string nom
+        string type "API, RSS, dataset"
+        string domaine
+        string fiabilite_declaree
+    }
+    PUBLICATION {
+        string url "identifiant naturel"
+        string titre "NLP"
+        string contenu "NLP"
+        string langue
+        datetime date_publication
+        string auteur "pseudonymisé"
+    }
+    IMAGE {
+        string url
+        string empreinte "sha256"
+        int largeur
+        int hauteur
+        string format
+        bool valide "vision"
+    }
+    VERDICT {
+        string label "cible de classification"
+        string notation_originale
+        string verificateur
+        string url_verification
+    }
+    EXTRACTION_RUN {
+        string identifiant
+        datetime debut
+        int nb_extraits
+        int nb_valides
+    }
+```
+
+## Tâches
+- [ ] Module `checkit/transform/` (fonctions ci-dessus) + tests unitaires
+- [ ] CLI `python -m checkit.transform --run-id …` ; même entrée → même sortie (reproductibilité)
+- [ ] Table de mapping des labels documentée (sources des notations)
+- [ ] L4 : diagramme Mermaid final + rôle de chaque champ (classification / NLP / vision / traçabilité) → PDF

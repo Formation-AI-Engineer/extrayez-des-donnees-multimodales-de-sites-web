@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Environnement virtuel
+.venv/
+env/
+venv/
+
+# Secrets / config locale (clés d'API, mots de passe des bases)
+.env
+*.local
+
+# Données collectées (reconstructibles en relançant le pipeline)
+data/raw/*
+!data/raw/.gitkeep
+data/images/*
+!data/images/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Journaux (scripts locaux + tâches Airflow)
+logs/*
+!logs/.gitkeep
+
+# Livrables générés (zip de dépôt OpenClassrooms)
+livrables/*.zip
+
+# Caches
+.cache/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Supports de cours OpenClassrooms (contenu sous droits)
+/Extrayez des donn*.pdf
