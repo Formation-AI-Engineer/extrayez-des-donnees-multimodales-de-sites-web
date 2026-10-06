@@ -6,7 +6,7 @@ orchestré par **Airflow**, suivi par un **tableau de bord KPI** et un **plan de
 **Structure officielle** : 1 ressource pédagogique (Airflow) + 1 mission en 5 étapes + livrables/bilan,
 plus une **étape 0** de préparation d'environnement.
 **Entreprise fictive** : CheckIt.AI (Ingénieur Data junior).
-**Dépôt** : à créer (`git init` fait, branche `main`, aucun remote).
+**Dépôt** : [`Formation-AI-Engineer/extrayez-des-donnees-multimodales-de-sites-web`](https://github.com/Formation-AI-Engineer/extrayez-des-donnees-multimodales-de-sites-web) (branche `main`).
 
 ## Documents du projet
 
@@ -31,11 +31,11 @@ plus une **étape 0** de préparation d'environnement.
 | Docker Compose : Airflow 3.3.2 (LocalExecutor) + PostgreSQL métadonnées + entrepôt sécurisé (rôles etl / reader) | 0 | [x] |
 | Structure de dossiers + `.gitignore` + `README.md` + paquet `checkit` (config, logging) | 0 | [x] |
 | DAG `checkit_smoke_test` exécuté avec succès (import `checkit` + droits des 2 rôles) | 0 | [x] |
-| Premier commit | 0 | [ ] |
+| Premier commit + dépôt GitHub | 0 | [x] |
 | Notes sur la ressource Airflow (tutoriel suivi / transposé Airflow 3) | R | [ ] |
-| Inventaire ≥ 3 sources (idéalement 5+) : modalités, format, langue, labels, droits, méthode d'extraction | 1 | [ ] |
-| Tests de faisabilité (appel API / RSS / HTML réels, présence d'images exploitables) | 1 | [ ] |
-| Définition des champs indispensables par publication + format de sortie | 1 | [ ] |
+| Inventaire ≥ 3 sources (idéalement 5+) : modalités, format, langue, labels, droits, méthode d'extraction | 1 | [~] |
+| Tests de faisabilité (appel API / RSS / HTML réels, présence d'images exploitables) — `notebooks/01_exploration_sources.ipynb` | 1 | [x] |
+| Définition des champs indispensables par publication + format de sortie | 1 | [~] |
 | **L1** — Rapport d'exploration des sources | 1 | [ ] |
 | Extracteurs par source (connexion → parsing → nettoyage minimal → sauvegarde brute JSONL) | 2 | [ ] |
 | Téléchargement / vérification des images (format, accessibilité) | 2 | [ ] |

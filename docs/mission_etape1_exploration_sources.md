@@ -39,6 +39,24 @@ Constats déjà vérifiés le 02/10/2026 (requête HTTP réelle) signalés par �
 | 7 | Reddit API (subreddits d'actualité / fact-check) | API REST OAuth | post + image | EN | ✘ / bruités | Requests (OAuth) | ⚠ CGU restrictives depuis 2023 ; risque opinion ≠ désinformation |
 | 8 | NewsCLIPpings, MMFakeBench, MuMiN (HF) | Datasets de recherche | paires image-légende (hors contexte, manipulées) | EN / multilingue | ✔ (synthétiques ou fact-checkés) | `datasets` HF / téléchargement | Utiles pour des **cas multimodaux** typés ; licences recherche |
 
+### Constats mesurés le 06/10/2026 (`notebooks/01_exploration_sources.ipynb`, sur échantillon)
+
+| Source | Entrées | Avec image | Images valides | Labels |
+|--------|---------|------------|----------------|--------|
+| Google Fact Check API | 307 vérifications / 6 requêtes (FR 157, EN 150) | 73 % (`og:image` de la page de vérification) | 100 % | ✔ ~95 verdicts textuels différents |
+| RSS PolitiFact (`/rss/factchecks/`, l'ancienne URL `/rss/all/` renvoie 404) | 20 | 100 % (flux) | 100 % | ✘ pas de JSON-LD dans la page |
+| RSS Snopes | 20 | 100 % (flux) | 100 % | ✔ ClaimReview JSON-LD dans ~60 % des pages |
+| RSS franceinfo *Vrai ou faux* | 5 | 100 % (`og:image` seulement, `media:content` vide) | 100 % | ✘ |
+| NewsData.io | 20 (≈ 15 800 FR / 125 000 EN disponibles) | 95 % | 100 % | ✘ ; `content`, `ai_summary`, `sentiment` masqués en offre gratuite |
+| RSS France 24 / Le Monde *Les Décodeurs* | 24 / 20 | 92 % / 100 % | 100 % | ✘ |
+
+- Les **pages AFP** (Factuel AFP, AFP Fact Check : fact-checker le plus présent dans l'API) répondent
+  **HTTP 403** à notre robot → label disponible mais **pas d'image** pour ces entrées.
+- Les labels des RSS PolitiFact / franceinfo sont récupérables **via la Google Fact Check API**, qui indexe ces fact-checkers.
+- NewsData.io renvoie beaucoup de bruit (promotions, sport) → filtrer par catégorie à l'extraction.
+- Clés d'API transmises en **en-tête HTTP** (`X-Goog-Api-Key`, `X-ACCESS-KEY`), jamais dans l'URL
+  (sinon elles apparaissent dans les messages d'erreur).
+
 **Proposition de périmètre** (à valider avec le mentor) : **extraction automatisée** de 3 sources
 vivantes complémentaires — **(1) Google Fact Check API** + **(2) RSS fact-checkers** (labels fiables,
 contenus faux) + **(3) NewsData.io** (contenus d'actualité, volume, multilingue) — et, en option, un
@@ -67,9 +85,10 @@ contenus faux) + **(3) NewsData.io** (contenus d'actualité, volume, multilingue
 - **Chargé** : tables PostgreSQL (schéma `checkit`).
 
 ## Tâches
-- [ ] Créer les comptes / clés : NewsData.io, Google Fact Check Tools API (console Google Cloud)
-- [ ] Notebook `notebooks/01_exploration_sources.ipynb` : un appel réel par source, structure de la réponse, champs disponibles, échantillon d'images testées (HTTP 200, `Content-Type`, ouverture Pillow)
-- [ ] Lire CGU / licences / `robots.txt` de chaque source et consigner la conclusion
-- [ ] Mesurer sur échantillon : % d'entrées avec image, % d'images accessibles, langues, présence de labels
+- [x] Créer les comptes / clés : NewsData.io (usage « Academic Research & Non-Commercial »), Google Fact Check Tools API (clé restreinte à cette API)
+- [x] Notebook `notebooks/01_exploration_sources.ipynb` : un appel réel par source, structure de la réponse, champs disponibles, échantillon d'images testées (HTTP 200, `Content-Type`, ouverture Pillow)
+- [x] Vérifier le `robots.txt` des pages visitées (toutes autorisées pour notre User-Agent)
+- [ ] Lire les CGU / licences de chaque source et consigner la conclusion
+- [x] Mesurer sur échantillon : % d'entrées avec image, % d'images accessibles, langues, présence de labels
 - [ ] Lire le survey *Multimodal Fake News Detection* (typologie, datasets de référence)
 - [ ] Rédiger **L1** (`docs/rapport_exploration_sources.md` → PDF)
