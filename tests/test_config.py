@@ -30,3 +30,13 @@ def test_warehouse_url_uses_role_credentials():
     assert "reader:ro@" in settings.warehouse_url("reader")
     with pytest.raises(ValueError):
         settings.warehouse_url("admin")
+
+
+def test_warehouse_url_encodes_special_characters():
+    from sqlalchemy.engine import make_url
+
+    password = "p@ss:w/rd#%?"
+    settings = make_settings(warehouse_etl_user="etl", warehouse_etl_password=password)
+    url = make_url(settings.warehouse_url("etl"))
+    assert url.password == password
+    assert url.host == settings.warehouse_host

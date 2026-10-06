@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote_plus
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -60,7 +61,10 @@ class Settings(BaseSettings):
         return self.data_path / "processed"
 
     def warehouse_url(self, role: str = "etl") -> str:
-        """URL SQLAlchemy de l'entrepôt pour le rôle ``etl`` (écriture) ou ``reader`` (lecture)."""
+        """URL SQLAlchemy de l'entrepôt pour le rôle ``etl`` (écriture) ou ``reader`` (lecture).
+
+        Identifiant et mot de passe sont encodés (``@``, ``:``, ``/``… cassent sinon l'URL).
+        """
         if role == "etl":
             user, password = self.warehouse_etl_user, self.warehouse_etl_password
         elif role == "reader":
@@ -68,7 +72,7 @@ class Settings(BaseSettings):
         else:
             raise ValueError(f"Rôle inconnu : {role!r} (attendu : 'etl' ou 'reader')")
         return (
-            f"postgresql+psycopg://{user}:{password}"
+            f"postgresql+psycopg://{quote_plus(user)}:{quote_plus(password)}"
             f"@{self.warehouse_host}:{self.warehouse_port}/{self.warehouse_db}"
         )
 
