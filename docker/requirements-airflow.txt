@@ -12,3 +12,4 @@ sqlalchemy
 psycopg[binary]
 pydantic-settings
 python-dotenv
+protego

@@ -35,7 +35,18 @@ session de mentorat. Les **questions ouvertes** sont regroupées en fin de docum
 ### 2.4 Sources : canaux officiels d'abord
 - RSS d'AFP Factuel refusé (403) ; RSS du Monde réservé à un usage personnel → exclus ou justifiés.
 
+### 2.5 Droits d'usage : la plupart des éditeurs s'opposent à la fouille de données
+- Vérification des CGU (06/10/2026) : AFP, franceinfo, France 24, Le Monde, Snopes, PolitiFact
+  **interdisent** la collecte automatisée ou la constitution d'une base, souvent explicitement pour
+  l'entraînement d'IA (opposition **L122-5-3 CPI** / art. 4 directive 2019/790, `tdm-reservation`,
+  `ai-train=no`).
+- **Décision** : pipeline limité à **Google Fact Check API** (métadonnées + labels),
+  **NewsData.io** (métadonnées + URL d'image, image vérifiée mais non conservée) et **Global Voices**
+  (licence **CC BY** : texte + image conservés si la légende indique une licence libre).
+- Détail et citations : `mission_etape1_exploration_sources.md`, section « Droits d'usage ».
+
 ## 3. Questions ouvertes
+- [ ] **Droits d'usage** : les éditeurs s'opposent à la fouille de données (L122-5-3). Pour un projet de formation, faut-il s'en tenir aux sources sous licence ouverte pour **stocker les images**, ou conserver seulement les URL des autres sources suffit-il ?
 - [ ] Nombre de sources à **automatiser** dans le pipeline : 3 suffisent-elles si le rapport en qualifie davantage ?
 - [ ] Labels : une source « fiable » non fact-checkée (NewsData.io, médias) peut-elle servir de classe « vrai » par proxy ?
 - [ ] Livrables multi-fichiers (paquet `checkit`) : dépôt en dossier zippé accepté pour L2 / L3 ?

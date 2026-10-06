@@ -33,7 +33,7 @@ plus une **étape 0** de préparation d'environnement.
 | DAG `checkit_smoke_test` exécuté avec succès (import `checkit` + droits des 2 rôles) | 0 | [x] |
 | Premier commit + dépôt GitHub | 0 | [x] |
 | Notes sur la ressource Airflow (tutoriel suivi / transposé Airflow 3) | R | [ ] |
-| Inventaire ≥ 3 sources (idéalement 5+) : modalités, format, langue, labels, droits, méthode d'extraction | 1 | [~] |
+| Inventaire ≥ 3 sources (idéalement 5+) : modalités, format, langue, labels, droits (CGU vérifiées), méthode d'extraction | 1 | [x] |
 | Tests de faisabilité (appel API / RSS / HTML réels, présence d'images exploitables) — `notebooks/01_exploration_sources.ipynb` | 1 | [x] |
 | Définition des champs indispensables par publication + format de sortie | 1 | [~] |
 | **L1** — Rapport d'exploration des sources | 1 | [ ] |
