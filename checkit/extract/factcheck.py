@@ -9,10 +9,9 @@ Découpage : connexion (``_search``, une page de résultats) → parsing (``_cla
 dédoublonnage) → sauvegarde (``write_jsonl``).
 """
 
-import math
 from pathlib import Path
 
-from checkit.config import Settings, get_settings, split_csv
+from checkit.config import Settings, get_settings, split_csv, split_quota
 from checkit.extract.http import HttpClient
 from checkit.extract.storage import envelope, new_run_id, write_jsonl
 from checkit.logging_utils import get_logger
@@ -63,17 +62,16 @@ def extract(settings: Settings | None = None, max_items: int | None = None,
 
     pairs = [(q, lang) for q in split_csv(settings.factcheck_queries)
              for lang in split_csv(settings.factcheck_languages)]
-    per_pair = math.ceil(max_items / len(pairs))
 
     items: list[dict] = []
     seen: set[str] = set()
-    for query, language in pairs:
+    for (query, language), quota in zip(pairs, split_quota(max_items, len(pairs)), strict=True):
         kept, page_token = 0, None
-        while kept < per_pair and len(items) < max_items:
-            page = _search(client, query, language, min(PAGE_SIZE, per_pair - kept), page_token)
+        while kept < quota:
+            page = _search(client, query, language, min(PAGE_SIZE, quota - kept), page_token)
             for claim in page.get("claims", []):
                 key = _claim_key(claim)
-                if key in seen or kept >= per_pair or len(items) >= max_items:
+                if key in seen or kept >= quota:
                     continue
                 seen.add(key)
                 items.append(envelope(SOURCE, run_id, claim,

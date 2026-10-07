@@ -16,7 +16,6 @@ Découpage : connexion (``_posts``, ``_author``) → parsing (``first_image``, `
 → sauvegarde (``write_jsonl`` + ``data/images/``).
 """
 
-import math
 import re
 from pathlib import Path
 from urllib.parse import urljoin
@@ -24,7 +23,7 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from checkit.config import Settings, get_settings, split_csv
+from checkit.config import Settings, get_settings, split_csv, split_quota
 from checkit.extract.http import HttpClient, RetryableHTTPError, RobotsDisallowedError
 from checkit.extract.images import check_image, empty_result
 from checkit.extract.storage import envelope, new_run_id, write_jsonl
@@ -108,17 +107,16 @@ def extract(settings: Settings | None = None, max_items: int | None = None,
     max_items = max_items or settings.max_items_per_source
 
     languages = [lang for lang in split_csv(settings.globalvoices_languages) if lang in SITES]
-    per_language = math.ceil(max_items / len(languages))
 
     items: list[dict] = []
-    for language in languages:
+    for language, quota in zip(languages, split_quota(max_items, len(languages)), strict=True):
         site = SITES[language]
         kept, page = 0, 1
-        per_page = min(PER_PAGE_MAX, per_language)  # fixe : « page=2 » dépend de per_page
-        while kept < per_language and len(items) < max_items:
+        per_page = min(PER_PAGE_MAX, quota)  # fixe : « page=2 » dépend de per_page
+        while kept < quota:
             posts = _posts(client, site, per_page, page)
             for post in posts:
-                if kept >= per_language or len(items) >= max_items:
+                if kept >= quota:
                     break
                 items.append(_collect(client, settings, run_id, post, language, site))
                 kept += 1

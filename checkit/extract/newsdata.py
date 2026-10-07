@@ -11,10 +11,9 @@ Quota : chaque page de résultats (10 articles sur l'offre gratuite) coûte **un
 nombre de crédits consommés est journalisé.
 """
 
-import math
 from pathlib import Path
 
-from checkit.config import Settings, get_settings, split_csv
+from checkit.config import Settings, get_settings, split_csv, split_quota
 from checkit.extract.http import HttpClient
 from checkit.extract.images import check_image
 from checkit.extract.storage import envelope, new_run_id, write_jsonl
@@ -58,19 +57,18 @@ def extract(settings: Settings | None = None, max_items: int | None = None,
 
     languages = split_csv(settings.newsdata_languages)
     categories = ",".join(split_csv(settings.newsdata_categories))
-    per_language = math.ceil(max_items / len(languages))
 
     items: list[dict] = []
     seen: set[str] = set()
     credits = 0
-    for language in languages:
+    for language, quota in zip(languages, split_quota(max_items, len(languages)), strict=True):
         kept, page = 0, None
-        while kept < per_language and len(items) < max_items:
+        while kept < quota:
             payload = _latest(client, language, categories, page)
             credits += 1
             for article in payload.get("results", []):
                 article_id = article.get("article_id")
-                if article_id in seen or kept >= per_language or len(items) >= max_items:
+                if article_id in seen or kept >= quota:
                     continue
                 seen.add(article_id)
                 image = check_image(client, article.get("image_url"), store=False,

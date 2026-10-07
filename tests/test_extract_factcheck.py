@@ -1,3 +1,6 @@
+import json
+from collections import Counter
+
 import pytest
 import requests
 import responses
@@ -67,3 +70,22 @@ def test_missing_key_is_reported(fc_settings):
 
     with pytest.raises(RuntimeError, match="GOOGLE_FACTCHECK_API_KEY"):
         factcheck.extract(fc_settings)
+
+
+@responses.activate
+def test_every_query_language_pair_gets_its_share(fc_settings):
+    fc_settings.factcheck_queries = "vaccin,immigration,climat,élection,guerre,santé"
+    fc_settings.factcheck_languages = "fr,en"
+    counter = iter(range(10_000))
+
+    def many_claims(request):
+        size = int(request.params["pageSize"])
+        return 200, {}, json.dumps({"claims": [claim(next(counter)) for _ in range(size)]})
+
+    responses.add_callback(responses.GET, factcheck.API_URL, callback=many_claims)
+
+    items = read_jsonl(factcheck.extract(fc_settings, max_items=100))
+
+    per_pair = Counter((i["context"]["query"], i["context"]["language"]) for i in items)
+    assert len(items) == 100
+    assert len(per_pair) == 12 and min(per_pair.values()) == 8  # « santé » (en) compris

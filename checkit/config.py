@@ -14,6 +14,13 @@ def split_csv(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+def split_quota(total: int, parts: int) -> list[int]:
+    """Répartit ``total`` en ``parts`` quotas qui diffèrent d'au plus 1 : ``(100, 12)`` →
+    4 × 9 + 8 × 8. (Avec un arrondi supérieur pour tous, les dernières parts seraient vides.)"""
+    base, extra = divmod(total, parts)
+    return [base + (i < extra) for i in range(parts)]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"

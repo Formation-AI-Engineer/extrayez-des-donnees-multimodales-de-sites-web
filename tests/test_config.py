@@ -1,6 +1,6 @@
 import pytest
 
-from checkit.config import PROJECT_ROOT, Settings, split_csv
+from checkit.config import PROJECT_ROOT, Settings, split_csv, split_quota
 
 
 def make_settings(**overrides) -> Settings:
@@ -40,3 +40,11 @@ def test_warehouse_url_encodes_special_characters():
     url = make_url(settings.warehouse_url("etl"))
     assert url.password == password
     assert url.host == settings.warehouse_host
+
+
+def test_split_quota_never_starves_the_last_parts():
+    quotas = split_quota(100, 12)
+
+    assert sum(quotas) == 100
+    assert quotas == [9] * 4 + [8] * 8
+    assert split_quota(3, 4) == [1, 1, 1, 0]
