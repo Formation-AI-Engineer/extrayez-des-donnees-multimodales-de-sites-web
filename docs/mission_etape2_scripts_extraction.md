@@ -42,14 +42,18 @@ Point d'entrée CLI : `uv run python -m checkit.extract --source newsdata --max-
   (authentification, quota) fait **échouer** la tâche (pour qu'Airflow la retente / alerte).
 - HTTP 429 / 5xx → retries avec **backoff exponentiel** ; respect de `Retry-After`.
 - Quotas suivis et logués (crédits consommés / restants si l'API les expose).
-- **Aucune clé dans le code** ni dans les logs.
+- **Aucune clé dans le code** ni dans les logs (clés passées en en-tête HTTP, jamais dans l'URL).
+- `robots.txt` respecté pour toute page ou image ; **pas** pour les endpoints d'API officielles
+  appelées avec une clé (`respect_robots=False`) : `robots.txt` s'adresse aux robots d'indexation,
+  l'usage d'une API relève de ses CGU. Constaté le 07/10/2026 : newsdata.io déclare
+  `Disallow: /api/` pour tous les robots, tout en vendant l'accès à cette même API.
 - Images : `HEAD`/`GET` avec timeout, contrôle `Content-Type: image/*`, taille max, ouverture Pillow
   (contrôle complet à l'étape 3).
 
 ## Tâches
 - [x] `http.py` + `storage.py` + `images.py` + tests (sans réseau : réponses simulées avec `responses`)
 - [x] Extracteur Google Fact Check
-- [ ] Extracteur NewsData.io
+- [x] Extracteur NewsData.io
 - [ ] Extracteur Global Voices (licence des images d'après la légende)
 - [ ] (option) chargement d'un dataset historique (FakeNewsNet / Fakeddit)
 - [ ] CLI `python -m checkit.extract` + exécution complète sans intervention

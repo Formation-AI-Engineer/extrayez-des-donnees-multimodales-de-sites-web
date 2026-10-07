@@ -70,6 +70,18 @@ def test_robots_txt_wildcards_are_honoured(settings):
 
 
 @responses.activate
+def test_robots_txt_can_be_bypassed_for_keyed_apis(settings):
+    responses.get("https://api.example.org/robots.txt", body="User-agent: *\nDisallow: /api/\n")
+    responses.get("https://api.example.org/api/1/latest", json={"ok": True})
+    client = HttpClient(settings)
+
+    with pytest.raises(RobotsDisallowedError):
+        client.get("https://api.example.org/api/1/latest")
+    response = client.get("https://api.example.org/api/1/latest", respect_robots=False)
+    assert response.json() == {"ok": True}
+
+
+@responses.activate
 def test_user_agent_is_sent(settings):
     responses.get(API, json={})
 

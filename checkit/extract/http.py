@@ -4,7 +4,10 @@ Règles appliquées à **chaque** requête :
 
 - User-Agent identifiable (contact du projet) et timeout ;
 - délai minimal entre deux requêtes vers un même domaine (``REQUEST_DELAY_SECONDS``) ;
-- respect du ``robots.txt`` du site, lu avec Protego (conforme RFC 9309, jokers compris) ;
+- respect du ``robots.txt`` du site, lu avec Protego (conforme RFC 9309, jokers compris), sauf
+  pour les appels à une **API officielle avec clé** (``respect_robots=False``) : ``robots.txt``
+  s'adresse aux robots d'indexation, l'usage d'une API relève de ses CGU (ex. newsdata.io
+  interdit ``/api/`` aux robots tout en vendant l'accès à cette même API) ;
 - nouvelles tentatives sur erreur réseau, HTTP 429 et 5xx, avec une attente qui double à chaque
   essai, ou celle demandée par le serveur (en-tête ``Retry-After``).
 
@@ -81,15 +84,18 @@ class HttpClient:
         return parser is None or parser.can_fetch(url, self.settings.http_user_agent)
 
     # --- requêtes ---------------------------------------------------------------------------
-    def get(self, url: str, **kwargs) -> requests.Response:
+    def get(self, url: str, respect_robots: bool = True, **kwargs) -> requests.Response:
         """GET avec politesse, robots.txt et nouvelles tentatives.
 
         Lève ``RobotsDisallowedError`` si le robots.txt interdit l'URL, ``RetryableHTTPError``
         si le serveur reste en échec après toutes les tentatives, ``requests.RequestException``
         en cas d'erreur réseau persistante. Les autres codes HTTP (400, 401, 404…) sont renvoyés
         tels quels : c'est à l'appelant de décider (``response.raise_for_status()``).
+
+        ``respect_robots=False`` est réservé aux endpoints d'API authentifiés (cf. docstring du
+        module) ; toute page ou image d'un site reste soumise au ``robots.txt``.
         """
-        if not self.allowed_by_robots(url):
+        if respect_robots and not self.allowed_by_robots(url):
             raise RobotsDisallowedError(f"robots.txt interdit {_safe_url(url)}")
 
         @retry(

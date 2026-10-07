@@ -30,8 +30,9 @@ def _search(client: HttpClient, query: str, language: str, page_size: int,
     params = {"query": query, "languageCode": language, "pageSize": page_size}
     if page_token:
         params["pageToken"] = page_token
-    response = client.get(API_URL, params=params,
-                          headers={"X-Goog-Api-Key": client.settings.google_factcheck_api_key})
+    headers = {"X-Goog-Api-Key": client.settings.google_factcheck_api_key}
+    # API officielle à clé : ses CGU font foi, pas le robots.txt (cf. http.py)
+    response = client.get(API_URL, params=params, headers=headers, respect_robots=False)
     response.raise_for_status()
     return response.json()
 
