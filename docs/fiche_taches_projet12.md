@@ -43,7 +43,7 @@ plus une **étape 0** de préparation d'environnement.
 | **L2** — Scripts d'extraction automatisée | 2 | [x] |
 | Pipeline lecture → traitement → export (Parquet), journalisé et reproductible | 3 | [ ] |
 | Normalisation des labels de véracité (mapping des notations des fact-checkers) | 3 | [ ] |
-| **L3** — Pipeline de transformation reproductible | 3 | [ ] |
+| **L3** — Pipeline de transformation reproductible | 3 | [~] |
 | **L4** — Schéma de données (modèle conceptuel Mermaid → PDF) | 3 | [ ] |
 | Schéma physique PostgreSQL + chargement idempotent (upsert) | 4 | [ ] |
 | **L5** — DAG ETL Airflow + preuves d'exécution (logs, captures UI) | 4 | [ ] |

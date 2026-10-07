@@ -80,7 +80,17 @@ erDiagram
 ```
 
 ## Tâches
-- [ ] Module `checkit/transform/` (fonctions ci-dessus) + tests unitaires
+- [~] Module `checkit/transform/` (fonctions ci-dessus) + tests unitaires
+  - [x] `schema.py` : schéma commun (28 colonnes : type, rôle, description) — base du L4
+  - [x] `mapping.py` : `lire_brut()`, `latest_run_id()`, un mapping par source, `publication_id`
+    stable ; titre de l'article de vérification isolé dans `verdict_titre` (fuite du verdict)
+  - [x] `clean.py` : `nettoie_texte()` (HTML sans légendes/crédits photo, entités, NFC,
+    contrôles, espaces), `normalise_date()` (UTC, rejet futur / < 1990), `normalise_langue()`
+    (langue **déclarée** par la source → ISO 639-1 : pas de détection nécessaire)
+  - [ ] `normalise_label()` + table de correspondance ; `label_origine` (fact_check / proxy) —
+    proxy « vrai » paramétrable, vide par défaut (en attente de l'avis du mentor)
+  - [ ] `valide_image()` + `verifie_association()`
+  - [ ] `deduplique()`, `genere_colonnes()`, `exporte()` (Parquet + rapport de qualité)
 - [ ] CLI `python -m checkit.transform --run-id …` ; même entrée → même sortie (reproductibilité)
 - [ ] Table de mapping des labels documentée (sources des notations)
 - [ ] L4 : diagramme Mermaid final + rôle de chaque champ (classification / NLP / vision / traçabilité) → PDF
