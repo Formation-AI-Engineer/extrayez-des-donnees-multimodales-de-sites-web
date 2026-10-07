@@ -48,7 +48,7 @@ Point d'entrée CLI : `uv run python -m checkit.extract --source newsdata --max-
 
 ## Tâches
 - [x] `http.py` + `storage.py` + `images.py` + tests (sans réseau : réponses simulées avec `responses`)
-- [ ] Extracteur Google Fact Check
+- [x] Extracteur Google Fact Check
 - [ ] Extracteur NewsData.io
 - [ ] Extracteur Global Voices (licence des images d'après la légende)
 - [ ] (option) chargement d'un dataset historique (FakeNewsNet / Fakeddit)

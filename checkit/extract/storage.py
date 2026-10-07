@@ -3,11 +3,13 @@
 Arborescence : ``data/raw/<source>/<run_id>.jsonl``. Chaque ligne est une **enveloppe** :
 
 ```json
-{"source": "...", "run_id": "...", "collected_at": "...", "record": {...}, "image": {...}}
+{"source": "...", "run_id": "...", "collected_at": "...", "context": {...}, "record": {...},
+ "image": {...}}
 ```
 
 - ``record`` : l'élément **tel que renvoyé par la source**, sans aucune transformation (on peut
   ainsi rejouer l'étape 3 sans réinterroger les API) ;
+- ``context`` : la requête qui a ramené l'élément (facultatif) ;
 - ``image`` : résultat du contrôle de l'image (cf. ``images.py``), absent si la source n'en a pas.
 """
 
@@ -30,9 +32,16 @@ def now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def envelope(source: str, run_id: str, record: dict, image: dict | None = None) -> dict:
-    """Enveloppe standard d'un élément brut (métadonnées de collecte + réponse de la source)."""
+def envelope(source: str, run_id: str, record: dict, image: dict | None = None,
+             context: dict | None = None) -> dict:
+    """Enveloppe standard d'un élément brut (métadonnées de collecte + réponse de la source).
+
+    ``context`` : paramètres de la requête qui a ramené l'élément (requête, langue…), gardés à
+    part pour ne pas toucher à ``record``.
+    """
     item = {"source": source, "run_id": run_id, "collected_at": now_iso(), "record": record}
+    if context is not None:
+        item["context"] = context
     if image is not None:
         item["image"] = image
     return item
