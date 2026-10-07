@@ -2,7 +2,12 @@ import pytest
 import requests
 import responses
 
-from checkit.extract.http import HttpClient, RetryableHTTPError, RobotsDisallowedError
+from checkit.extract.http import (
+    CrawlDelayTooLongError,
+    HttpClient,
+    RetryableHTTPError,
+    RobotsDisallowedError,
+)
 
 API = "https://api.example.org/items"
 
@@ -99,3 +104,23 @@ def test_crawl_delay_from_robots_txt(settings):
     assert client.allowed_by_robots("https://slow.example/page")
     assert client.delay_for("slow.example") == 10
     assert client.delay_for("other.example") == settings.request_delay_seconds
+
+
+@responses.activate
+def test_site_with_excessive_crawl_delay_is_skipped(settings):
+    responses.get("https://slow.example/robots.txt", body="User-agent: *\nCrawl-delay: 120\n")
+    responses.get("https://slow.example/photo.jpg", body=b"...")
+    client = HttpClient(settings)
+
+    with pytest.raises(CrawlDelayTooLongError, match="120 s"):
+        client.get("https://slow.example/photo.jpg")
+    assert not any(c.request.url.endswith("photo.jpg") for c in responses.calls)
+
+
+@responses.activate
+def test_ssl_errors_are_not_retried(settings):
+    responses.get(API, body=requests.exceptions.SSLError("record layer failure"))
+
+    with pytest.raises(requests.exceptions.SSLError):
+        HttpClient(settings).get(API)
+    assert len([c for c in responses.calls if c.request.url.startswith(API)]) == 1

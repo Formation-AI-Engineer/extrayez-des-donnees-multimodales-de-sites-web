@@ -16,7 +16,12 @@ import requests
 from PIL import Image
 
 from checkit.config import Settings, get_settings
-from checkit.extract.http import HttpClient, RetryableHTTPError, RobotsDisallowedError
+from checkit.extract.http import (
+    CrawlDelayTooLongError,
+    HttpClient,
+    RetryableHTTPError,
+    RobotsDisallowedError,
+)
 from checkit.logging_utils import get_logger
 
 logger = get_logger(__name__)
@@ -49,6 +54,9 @@ def check_image(client: HttpClient, url: str | None, store: bool = False,
             return result
         data = response.raw.read(settings.image_max_bytes + 1, decode_content=True)
         response.close()
+    except CrawlDelayTooLongError as exc:
+        result["error"] = str(exc)
+        return result
     except RobotsDisallowedError:
         result["error"] = "interdite par robots.txt"
         return result

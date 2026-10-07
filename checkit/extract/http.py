@@ -4,12 +4,14 @@ Règles appliquées à **chaque** requête :
 
 - User-Agent identifiable (contact du projet) et timeout ;
 - délai minimal entre deux requêtes vers un même domaine : ``REQUEST_DELAY_SECONDS``, ou le
-  ``Crawl-delay`` du ``robots.txt`` s'il est plus long ;
+  ``Crawl-delay`` du ``robots.txt`` s'il est plus long ; au-delà de ``MAX_CRAWL_DELAY_SECONDS``
+  (ex. 120 s), on **renonce** au site plutôt que de bloquer le lot ;
 - respect du ``robots.txt`` du site, lu avec Protego (conforme RFC 9309, jokers compris), sauf
   pour les appels à une **API officielle avec clé** (``respect_robots=False``) : ``robots.txt``
   s'adresse aux robots d'indexation, l'usage d'une API relève de ses CGU (ex. newsdata.io
   interdit ``/api/`` aux robots tout en vendant l'accès à cette même API) ;
-- nouvelles tentatives sur erreur réseau, HTTP 429 et 5xx, avec une attente qui double à chaque
+- nouvelles tentatives sur erreur réseau (sauf SSL : un défaut TLS ne se répare pas en quelques
+  secondes), HTTP 429 et 5xx, avec une attente qui double à chaque
   essai, ou celle demandée par le serveur (en-tête ``Retry-After``).
 
 Les clés d'API se passent dans ``headers`` et jamais dans l'URL : l'URL apparaît dans les logs et
@@ -25,6 +27,7 @@ from tenacity import (
     RetryCallState,
     retry,
     retry_if_exception_type,
+    retry_if_not_exception_type,
     stop_after_attempt,
     wait_exponential,
 )
@@ -47,6 +50,10 @@ class RetryableHTTPError(Exception):
 
 class RobotsDisallowedError(Exception):
     """Le robots.txt du site interdit cette URL à notre User-Agent."""
+
+
+class CrawlDelayTooLongError(RobotsDisallowedError):
+    """Le robots.txt impose un Crawl-delay supérieur à ``MAX_CRAWL_DELAY_SECONDS``."""
 
 
 def _safe_url(url: str | None) -> str:
@@ -102,12 +109,17 @@ class HttpClient:
         ``respect_robots=False`` est réservé aux endpoints d'API authentifiés (cf. docstring du
         module) ; toute page ou image d'un site reste soumise au ``robots.txt``.
         """
-        if respect_robots and not self.allowed_by_robots(url):
-            raise RobotsDisallowedError(f"robots.txt interdit {_safe_url(url)}")
+        if respect_robots:
+            if not self.allowed_by_robots(url):
+                raise RobotsDisallowedError(f"robots.txt interdit {_safe_url(url)}")
+            delay = self._crawl_delay.get(urlparse(url).netloc, 0.0)
+            if delay > self.settings.max_crawl_delay_seconds:
+                raise CrawlDelayTooLongError(f"Crawl-delay trop long ({delay:g} s)")
 
         @retry(
-            retry=retry_if_exception_type((RetryableHTTPError, requests.ConnectionError,
-                                           requests.Timeout)),
+            retry=(retry_if_exception_type((RetryableHTTPError, requests.ConnectionError,
+                                            requests.Timeout))
+                   & retry_if_not_exception_type(requests.exceptions.SSLError)),
             stop=stop_after_attempt(self.settings.http_max_retries),
             wait=self._wait_time,
             before_sleep=_log_retry,

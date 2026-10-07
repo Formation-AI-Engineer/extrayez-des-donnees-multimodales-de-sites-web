@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     http_user_agent: str = "CheckItAI-DataBot/0.1"
     http_timeout_seconds: float = 15.0
     request_delay_seconds: float = 1.0
+    max_crawl_delay_seconds: float = 30.0
     http_max_retries: int = 5
     http_backoff_seconds: float = 1.0
     max_items_per_source: int = 100

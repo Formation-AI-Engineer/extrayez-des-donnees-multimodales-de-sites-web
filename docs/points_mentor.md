@@ -53,4 +53,8 @@ session de mentorat. Les **questions ouvertes** sont regroupées en fin de docum
 - [ ] Livrables multi-fichiers (paquet `checkit`) : dépôt en dossier zippé accepté pour L2 / L3 ?
 - [ ] Le TaskFlow API (`@task`) est-il accepté à la place de `PythonOperator` ? (choix actuel : `PythonOperator`, comme demandé)
 - [ ] Niveau attendu pour le chiffrement des données sensibles (pgcrypto, TLS) ?
-- [ ] Datasets historiques (FakeNewsNet / Fakeddit) : à intégrer au pipeline ou seulement au rapport ?
+- [x] Datasets historiques (FakeNewsNet / Fakeddit) : à intégrer au pipeline ou seulement au rapport ?
+  → **écartés** (07/10/2026) : aucune licence ; FakeNewsNet impose de scraper les sites des
+  éditeurs (exclus pour leurs CGU) et l'API Twitter (payante) ; Fakeddit = contenus Reddit, dont
+  les CGU interdisent l'entraînement d'IA sans l'accord des auteurs, et labels déduits du
+  subreddit (supervision distante). Cités seulement dans le rapport L1.
