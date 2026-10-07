@@ -89,3 +89,13 @@ def test_user_agent_is_sent(settings):
 
     sent = [c for c in responses.calls if c.request.url.startswith(API)][0]
     assert sent.request.headers["User-Agent"] == settings.http_user_agent
+
+
+@responses.activate
+def test_crawl_delay_from_robots_txt(settings):
+    responses.get("https://slow.example/robots.txt", body="User-agent: *\nCrawl-delay: 10\n")
+    client = HttpClient(settings)
+
+    assert client.allowed_by_robots("https://slow.example/page")
+    assert client.delay_for("slow.example") == 10
+    assert client.delay_for("other.example") == settings.request_delay_seconds

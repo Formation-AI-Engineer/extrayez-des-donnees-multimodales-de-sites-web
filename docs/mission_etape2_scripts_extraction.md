@@ -47,6 +47,11 @@ Point d'entrée CLI : `uv run python -m checkit.extract --source newsdata --max-
   appelées avec une clé (`respect_robots=False`) : `robots.txt` s'adresse aux robots d'indexation,
   l'usage d'une API relève de ses CGU. Constaté le 07/10/2026 : newsdata.io déclare
   `Disallow: /api/` pour tous les robots, tout en vendant l'accès à cette même API.
+- `Crawl-delay` du `robots.txt` respecté s'il dépasse `REQUEST_DELAY_SECONDS` (Global Voices :
+  10 s → une extraction de 100 articles dure ~15-20 min).
+- Global Voices (CC BY 3.0) : l'attribution exige **le nom de l'auteur**, absent de l'API (et, sur
+  le site FR, l'auteur WordPress est le traducteur) → lu dans `<meta name="author">` de la page de
+  l'article, rangé dans `context.author` avec la licence du texte.
 - Images : `HEAD`/`GET` avec timeout, contrôle `Content-Type: image/*`, taille max, ouverture Pillow
   (contrôle complet à l'étape 3).
 
@@ -54,7 +59,7 @@ Point d'entrée CLI : `uv run python -m checkit.extract --source newsdata --max-
 - [x] `http.py` + `storage.py` + `images.py` + tests (sans réseau : réponses simulées avec `responses`)
 - [x] Extracteur Google Fact Check
 - [x] Extracteur NewsData.io
-- [ ] Extracteur Global Voices (licence des images d'après la légende)
+- [x] Extracteur Global Voices (licence des images d'après la légende)
 - [ ] (option) chargement d'un dataset historique (FakeNewsNet / Fakeddit)
 - [ ] CLI `python -m checkit.extract` + exécution complète sans intervention
 - [ ] Vérifier un échantillon : texte et image bien associés dans la même entrée

@@ -9,7 +9,7 @@ Arborescence : ``data/raw/<source>/<run_id>.jsonl``. Chaque ligne est une **enve
 
 - ``record`` : l'élément **tel que renvoyé par la source**, sans aucune transformation (on peut
   ainsi rejouer l'étape 3 sans réinterroger les API) ;
-- ``context`` : la requête qui a ramené l'élément (facultatif) ;
+- ``context`` : contexte de collecte (requête, langue, attribution…), facultatif ;
 - ``image`` : résultat du contrôle de l'image (cf. ``images.py``), absent si la source n'en a pas.
 """
 
@@ -36,8 +36,8 @@ def envelope(source: str, run_id: str, record: dict, image: dict | None = None,
              context: dict | None = None) -> dict:
     """Enveloppe standard d'un élément brut (métadonnées de collecte + réponse de la source).
 
-    ``context`` : paramètres de la requête qui a ramené l'élément (requête, langue…), gardés à
-    part pour ne pas toucher à ``record``.
+    ``context`` : contexte de collecte (requête, langue…) et informations obtenues à part
+    (ex. auteur lu sur la page), gardés hors de ``record`` pour ne pas toucher à la réponse.
     """
     item = {"source": source, "run_id": run_id, "collected_at": now_iso(), "record": record}
     if context is not None:

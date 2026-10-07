@@ -24,13 +24,18 @@ logger = get_logger(__name__)
 EXTENSIONS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif"}
 
 
+def empty_result(url: str | None, error: str | None = None) -> dict:
+    """Résultat de contrôle vierge (image non téléchargée, avec le motif ``error``)."""
+    return {"url": url, "valid": False, "http_status": None, "content_type": None,
+            "format": None, "width": None, "height": None, "bytes": None, "sha256": None,
+            "stored_path": None, "error": error}
+
+
 def check_image(client: HttpClient, url: str | None, store: bool = False,
                 settings: Settings | None = None) -> dict:
     """Télécharge et contrôle une image ; l'enregistre dans ``data/images/`` si ``store``."""
     settings = settings or get_settings()
-    result = {"url": url, "valid": False, "http_status": None, "content_type": None,
-              "format": None, "width": None, "height": None, "bytes": None, "sha256": None,
-              "stored_path": None, "error": None}
+    result = empty_result(url)
     if not url:
         result["error"] = "pas d'URL"
         return result

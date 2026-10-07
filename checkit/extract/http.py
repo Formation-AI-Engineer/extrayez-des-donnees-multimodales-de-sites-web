@@ -3,7 +3,8 @@
 Règles appliquées à **chaque** requête :
 
 - User-Agent identifiable (contact du projet) et timeout ;
-- délai minimal entre deux requêtes vers un même domaine (``REQUEST_DELAY_SECONDS``) ;
+- délai minimal entre deux requêtes vers un même domaine : ``REQUEST_DELAY_SECONDS``, ou le
+  ``Crawl-delay`` du ``robots.txt`` s'il est plus long ;
 - respect du ``robots.txt`` du site, lu avec Protego (conforme RFC 9309, jokers compris), sauf
   pour les appels à une **API officielle avec clé** (``respect_robots=False``) : ``robots.txt``
   s'adresse aux robots d'indexation, l'usage d'une API relève de ses CGU (ex. newsdata.io
@@ -67,6 +68,7 @@ class HttpClient:
         self.session.headers["User-Agent"] = self.settings.http_user_agent
         self._last_call: dict[str, float] = {}
         self._robots: dict[str, Protego | None] = {}
+        self._crawl_delay: dict[str, float] = {}  # domaine → Crawl-delay du robots.txt
         self.request_count = 0
 
     # --- robots.txt -------------------------------------------------------------------------
@@ -80,6 +82,11 @@ class HttpClient:
                 self._robots[root] = Protego.parse(response.text) if response.ok else None
             except requests.RequestException:
                 self._robots[root] = None
+            parser = self._robots[root]
+            delay = parser.crawl_delay(self.settings.http_user_agent) if parser else None
+            if delay:
+                self._crawl_delay[parts.netloc] = float(delay)
+                logger.info("%s : Crawl-delay de %s s respecté", parts.netloc, delay)
         parser = self._robots[root]
         return parser is None or parser.can_fetch(url, self.settings.http_user_agent)
 
@@ -125,11 +132,14 @@ class HttpClient:
         backoff = wait_exponential(multiplier=self.settings.http_backoff_seconds, max=30)
         return backoff(state)
 
+    def delay_for(self, domain: str) -> float:
+        """Délai minimal entre deux requêtes vers ``domain`` (secondes)."""
+        return max(self.settings.request_delay_seconds, self._crawl_delay.get(domain, 0.0))
+
     def _send(self, url: str, **kwargs) -> requests.Response:
         """Une requête, après le délai de politesse propre au domaine."""
         domain = urlparse(url).netloc
-        wait = self.settings.request_delay_seconds - (time.monotonic()
-                                                      - self._last_call.get(domain, 0.0))
+        wait = self.delay_for(domain) - (time.monotonic() - self._last_call.get(domain, 0.0))
         if wait > 0:
             time.sleep(wait)
         try:
