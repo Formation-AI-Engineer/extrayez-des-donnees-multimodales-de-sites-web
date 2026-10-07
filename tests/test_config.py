@@ -1,6 +1,6 @@
 import pytest
 
-from checkit.config import PROJECT_ROOT, Settings
+from checkit.config import PROJECT_ROOT, Settings, split_csv
 
 
 def make_settings(**overrides) -> Settings:
@@ -8,9 +8,9 @@ def make_settings(**overrides) -> Settings:
     return Settings(_env_file=None, **overrides)
 
 
-def test_rss_feed_list_ignores_blanks():
-    settings = make_settings(rss_feeds=" https://a.example/rss , ,https://b.example/feed ")
-    assert settings.rss_feed_list == ["https://a.example/rss", "https://b.example/feed"]
+def test_split_csv_ignores_blanks():
+    assert split_csv(" vaccin , ,climat,") == ["vaccin", "climat"]
+    assert split_csv("") == []
 
 
 def test_relative_data_dir_is_resolved_from_project_root():

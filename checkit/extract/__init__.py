@@ -1,6 +1,7 @@
 """Extraction des publications brutes (étape 2).
 
-Un module par source (ex. ``rss.py``, ``newsdata.py``, ``factcheck.py``), chacun exposant une
-fonction ``extract(...) -> list[dict]`` qui suit le découpage connexion → parsing → sauvegarde.
-Les sorties brutes sont écrites telles quelles dans ``data/raw/<source>/<horodatage>.jsonl``.
+Modules communs : ``http`` (requêtes polies), ``storage`` (JSONL brut), ``images`` (contrôle et
+stockage des images). Un module par source (``factcheck``, ``newsdata``, ``globalvoices``), chacun
+exposant ``extract(...) -> Path`` qui suit le découpage connexion → parsing → sauvegarde et renvoie
+le chemin du fichier ``data/raw/<source>/<run_id>.jsonl`` produit.
 """

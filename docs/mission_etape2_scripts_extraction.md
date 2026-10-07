@@ -18,19 +18,24 @@ Sauvegarder les données dans une **structure cohérente** (JSON, CSV).
 ## Conception proposée
 ```
 checkit/extract/
-├── http.py          # session Requests partagée : User-Agent, timeout, retries + backoff (tenacity),
-│                    #   délai de politesse par domaine, vérification robots.txt
-├── storage.py       # écriture JSONL brute horodatée + téléchargement d'image (hash sha256, dédoublonnage)
-├── factcheck.py     # Google Fact Check Tools API
-├── rss.py           # flux RSS (Feedparser) + extraction de l'image / du ClaimReview de l'article
-└── newsdata.py      # API NewsData.io (pagination, quota)
+├── http.py          # client HTTP partagé : User-Agent, timeout, délai de politesse par domaine,
+│                    #   robots.txt (Protego, RFC 9309), retries + backoff (tenacity, Retry-After)
+├── storage.py       # identifiant d'exécution + écriture JSONL brute (enveloppe source/run/record)
+├── images.py        # contrôle d'image (taille max, Pillow, sha256, dimensions) ; stockage si licence libre
+├── factcheck.py     # Google Fact Check Tools API (métadonnées + verdicts, sans ouvrir les pages)
+├── newsdata.py      # API NewsData.io (pagination, quota, filtre par catégorie ; image vérifiée non stockée)
+├── globalvoices.py  # API WordPress Global Voices (CC BY ; image stockée si sa légende indique une licence libre)
+└── __main__.py      # CLI : python -m checkit.extract
 ```
+Le RSS initialement prévu est abandonné : les CGU des fact-checkers et médias l'interdisent (étape 1,
+« Droits d'usage »). L'extracteur Google Fact Check **n'ouvre pas** les pages des fact-checkers
+(pas d'`og:image`) pour la même raison.
 Chaque module expose `extract(...) -> Path` (chemin du JSONL produit) en enchaînant :
 **connexion** (requête) → **parsing** (réponse → dicts) → **nettoyage minimal** (champs vides, URL
 absolues) → **sauvegarde** (JSONL + images). Paramètres lus dans `checkit.config.Settings` (`.env`) et
 surchargeables en argument (requête, langue, nombre max d'éléments).
 
-Point d'entrée CLI : `uv run python -m checkit.extract --source rss --max-items 50`.
+Point d'entrée CLI : `uv run python -m checkit.extract --source newsdata --max-items 50`.
 
 ## Règles de robustesse
 - Une **erreur sur un élément** est loguée et **n'arrête pas** le lot ; une erreur sur **la source**
@@ -42,10 +47,10 @@ Point d'entrée CLI : `uv run python -m checkit.extract --source rss --max-items
   (contrôle complet à l'étape 3).
 
 ## Tâches
-- [ ] `http.py` + `storage.py` + tests (sans réseau : réponses simulées)
+- [x] `http.py` + `storage.py` + `images.py` + tests (sans réseau : réponses simulées avec `responses`)
 - [ ] Extracteur Google Fact Check
-- [ ] Extracteur RSS fact-checkers (+ JSON-LD ClaimReview de l'article)
 - [ ] Extracteur NewsData.io
+- [ ] Extracteur Global Voices (licence des images d'après la légende)
 - [ ] (option) chargement d'un dataset historique (FakeNewsNet / Fakeddit)
 - [ ] CLI `python -m checkit.extract` + exécution complète sans intervention
 - [ ] Vérifier un échantillon : texte et image bien associés dans la même entrée

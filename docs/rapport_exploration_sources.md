@@ -181,7 +181,7 @@ conditions d'utilisation :
 
 | Rôle dans le dataset | Source | Ce qui est collecté | Ce qui est stocké |
 |----------------------|--------|---------------------|-------------------|
-| Exemples **labellisés** (faux, trompeur, vrai…) | Google Fact Check API | Allégations + verdicts de fact-checkers (FR, EN) | Allégation, verdict brut, fact-checker, URL, dates ; URL d'image de la page de vérification (référence, non téléchargée) |
+| Exemples **labellisés** (faux, trompeur, vrai…) | Google Fact Check API | Allégations + verdicts de fact-checkers (FR, EN) | Allégation, verdict brut, fact-checker, URL, dates — **pas d'image** : les pages des fact-checkers ne sont pas ouvertes (leurs CGU l'interdisent) |
 | **Volume** d'actualités récentes | NewsData.io | Articles de médias filtrés par catégorie (FR, EN) | Métadonnées + `image_url` ; image **vérifiée** (accessible, format, dimensions, empreinte) mais non conservée |
 | Texte + image **réutilisables** | Global Voices | Articles complets (FR, EN) | Texte, image **si licence libre**, auteur, licence, lien (attribution) |
 
@@ -239,9 +239,10 @@ dataset final distingue les entrées **multimodales complètes** des entrées **
    les données (`rated_by` vide).
 3. **Labels en texte libre** (~90 formulations) : la normalisation (étape 3) introduit des choix
    (« Trompeur » = faux ? « Manque de contexte » = ?) à documenter.
-4. **Association texte-image** : l'image d'une vérification illustre l'**article du fact-checker**
-   (parfois avec un bandeau « FAUX » — fuite du label dans l'image), pas toujours le visuel viral
-   vérifié.
+4. **Association texte-image** : l'image d'une page de vérification illustre l'**article du
+   fact-checker** (parfois avec un bandeau « FAUX » — fuite du label dans l'image), pas le visuel
+   viral vérifié : c'est une raison de plus pour ne pas l'utiliser. Pour NewsData et Global Voices,
+   l'image est celle de l'article lui-même, donc associée au même texte.
 5. **Dépendance aux services externes** : panne de l'API Google observée, quotas NewsData, structure
    des légendes Global Voices susceptible de changer → nouvelles tentatives, journalisation et
    alertes (étape 5).

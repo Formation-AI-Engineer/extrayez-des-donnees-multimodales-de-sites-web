@@ -9,6 +9,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
+def split_csv(value: str) -> list[str]:
+    """``"a, b,,c"`` → ``["a", "b", "c"]`` (une variable d'environnement = du texte)."""
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
@@ -18,12 +23,21 @@ class Settings(BaseSettings):
     newsdata_api_key: str = ""
     google_factcheck_api_key: str = ""
 
-    # --- Extraction ---
-    rss_feeds: str = ""
+    # --- Extraction : paramètres communs ---
     http_user_agent: str = "CheckItAI-DataBot/0.1"
     http_timeout_seconds: float = 15.0
     request_delay_seconds: float = 1.0
+    http_max_retries: int = 5
+    http_backoff_seconds: float = 1.0
     max_items_per_source: int = 100
+    image_max_bytes: int = 10 * 1024 * 1024
+
+    # --- Extraction : paramètres par source (listes séparées par des virgules) ---
+    factcheck_queries: str = "vaccin,immigration,climat,élection,guerre,santé"
+    factcheck_languages: str = "fr,en"
+    newsdata_languages: str = "fr,en"
+    newsdata_categories: str = "politics,health,world,science"
+    globalvoices_languages: str = "fr,en"
 
     # --- Stockage fichiers ---
     data_dir: Path = Path("data")
@@ -39,9 +53,6 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
-    @property
-    def rss_feed_list(self) -> list[str]:
-        return [url.strip() for url in self.rss_feeds.split(",") if url.strip()]
 
     @property
     def data_path(self) -> Path:

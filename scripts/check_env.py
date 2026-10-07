@@ -41,7 +41,6 @@ def check_config() -> None:
     for key in ("newsdata_api_key", "google_factcheck_api_key"):
         state = "renseignée" if getattr(settings, key) else "ABSENTE (source désactivée)"
         print(f"  {key} : {state}")
-    print(f"  flux RSS : {len(settings.rss_feed_list)}")
     for path in (settings.raw_dir, settings.images_dir, settings.processed_dir):
         path.mkdir(parents=True, exist_ok=True)
         print(f"  [ok] {path}")
