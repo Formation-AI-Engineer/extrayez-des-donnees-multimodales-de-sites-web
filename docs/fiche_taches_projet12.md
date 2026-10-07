@@ -35,8 +35,8 @@ plus une **étape 0** de préparation d'environnement.
 | Notes sur la ressource Airflow (tutoriel suivi / transposé Airflow 3) | R | [ ] |
 | Inventaire ≥ 3 sources (idéalement 5+) : modalités, format, langue, labels, droits (CGU vérifiées), méthode d'extraction | 1 | [x] |
 | Tests de faisabilité (appel API / RSS / HTML réels, présence d'images exploitables) — `notebooks/01_exploration_sources.ipynb` | 1 | [x] |
-| Définition des champs indispensables par publication + format de sortie | 1 | [~] |
-| **L1** — Rapport d'exploration des sources | 1 | [ ] |
+| Définition des champs indispensables par publication + format de sortie | 1 | [x] |
+| **L1** — Rapport d'exploration des sources (`docs/rapport_exploration_sources.md`) | 1 | [~] |
 | Extracteurs par source (connexion → parsing → nettoyage minimal → sauvegarde brute JSONL) | 2 | [ ] |
 | Téléchargement / vérification des images (format, accessibilité) | 2 | [ ] |
 | Logs, try/except, retries + backoff, paramètres configurables, respect des quotas | 2 | [ ] |

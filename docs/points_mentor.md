@@ -46,6 +46,7 @@ session de mentorat. Les **questions ouvertes** sont regroupées en fin de docum
 - Détail et citations : `mission_etape1_exploration_sources.md`, section « Droits d'usage ».
 
 ## 3. Questions ouvertes
+- [ ] **Déséquilibre modalité / label** : les exemples « faux » (Google Fact Check) n'ont pas d'image stockée, les « vrai par proxy » (Global Voices) en ont → risque que le modèle apprenne « image présente = vrai ». Quelle stratégie attendue ?
 - [ ] **Droits d'usage** : les éditeurs s'opposent à la fouille de données (L122-5-3). Pour un projet de formation, faut-il s'en tenir aux sources sous licence ouverte pour **stocker les images**, ou conserver seulement les URL des autres sources suffit-il ?
 - [ ] Nombre de sources à **automatiser** dans le pipeline : 3 suffisent-elles si le rapport en qualifie davantage ?
 - [ ] Labels : une source « fiable » non fact-checkée (NewsData.io, médias) peut-elle servir de classe « vrai » par proxy ?
