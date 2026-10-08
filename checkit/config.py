@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     # --- Transformation ---
     # Sources dont les contenus reçoivent le label « vrai » par proxy (vide : aucun proxy)
     label_proxy_vrai_sources: str = ""
+    image_min_side: int = 150  # pixels : en dessous, vignette inexploitable
 
     # --- Stockage fichiers ---
     data_dir: Path = Path("data")

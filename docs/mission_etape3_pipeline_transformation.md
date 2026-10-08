@@ -92,7 +92,12 @@ erDiagram
     `label` / `label_binaire` / `label_origine` (fact_check / proxy) ; proxy « vrai »
     paramétrable (`LABEL_PROXY_VRAI_SOURCES`), vide par défaut ; satire / parodie → pas de label.
     Sur le lot du 07/10 : 118 notations sur 124 classées (6 ambiguës ou satiriques)
-  - [ ] `valide_image()` + `verifie_association()`
+  - [x] `images.py` : `valide_image()` (fichier stocké présent, intact — même SHA-256 —,
+    lisible, JPEG / PNG / WEBP, plus petit côté ≥ `IMAGE_MIN_SIDE` ; image non stockée jugée sur
+    ses métadonnées) et `verifie_association()` (écarte les visuels génériques : nom de fichier
+    type logo / lazy / placeholder, ou même image sur plus de 2 articles) → `image_valide`,
+    `image_rejet`. Lot du 07/10 : 121 images valides (29 Global Voices, 92 NewsData),
+    2 génériques, 1 vignette 80×80
   - [ ] `deduplique()`, `genere_colonnes()`, `exporte()` (Parquet + rapport de qualité)
 - [ ] CLI `python -m checkit.transform --run-id …` ; même entrée → même sortie (reproductibilité)
 - [ ] Table de mapping des labels documentée (sources des notations)

@@ -49,6 +49,10 @@ COLUMNS: dict[str, Column] = {
     "image_licence": Column("string", "droits", "Licence de l'image d'après sa légende"),
     "image_statut": Column("string", "qualité",
                            "stockee, controlee, non_telechargee, absente, invalide"),
+    "image_valide": Column("boolean", "vision",
+                           "Image exploitable : lisible, intacte, format et taille corrects, "
+                           "propre à la publication (pas un visuel générique)"),
+    "image_rejet": Column("string", "qualité", "Motif du rejet de l'image (vide si valide)"),
     # --- vérification (fact-check) ---
     "verdict_original": Column("string", "traçabilité", "Notation du fact-checker, telle quelle"),
     "verdict_titre": Column("string", "traçabilité",
