@@ -69,6 +69,12 @@ COLUMNS: dict[str, Column] = {
     "label_origine": Column("string", "classification",
                             "fact_check (notation d'un fact-checker) ou proxy (source réputée "
                             "fiable)"),
+    # --- colonnes générées ---
+    "longueur_texte": Column("Int64", "qualité", "Nombre de caractères du titre et du contenu"),
+    "a_label": Column("boolean", "classification", "La publication a un label"),
+    "a_image": Column("boolean", "vision", "La publication a une image valide"),
+    "empreinte_contenu": Column("string", "qualité",
+                                "SHA-256 du titre, du contenu et de l'image (dédoublonnage)"),
 }
 
 

@@ -98,7 +98,18 @@ erDiagram
     type logo / lazy / placeholder, ou même image sur plus de 2 articles) → `image_valide`,
     `image_rejet`. Lot du 07/10 : 121 images valides (29 Global Voices, 92 NewsData),
     2 génériques, 1 vignette 80×80
-  - [ ] `deduplique()`, `genere_colonnes()`, `exporte()` (Parquet + rapport de qualité)
+  - [x] `dedup.py` : `url_canonique()` (https, sans `www.`, `utm_*`, ancre, `/` final) et
+    `deduplique()` (par URL canonique puis par empreinte du contenu ; 1re collecte gardée)
+  - [x] `pipeline.py` : `transforme()` enchaîne lecture → mapping → nettoyage → label → image →
+    rejets motivés (sans URL, texte < `TEXT_MIN_CHARS`, langue non gérée, date invalide) →
+    association → `genere_colonnes()` (`longueur_texte`, `a_label`, `a_image`,
+    `empreinte_contenu`) → dédoublonnage → export. Date « future » jugée par rapport à la date de
+    **collecte** (et non l'heure d'exécution) : même lot → même sortie
+  - [x] `export.py` : `exporte()` → `data/processed/publications/date_extraction=…/<run>.parquet`,
+    `rejets/…` (motif de chaque rejet) et `rapports/<run>.json` (rapport de qualité : entrées,
+    rejets par motif, sorties, labels, images) ; types imposés par `schema.py`.
+    Lot du 07/10 : 300 entrées → 298 publications (2 vérifications sans date), 93 labels,
+    121 images valides
 - [ ] CLI `python -m checkit.transform --run-id …` ; même entrée → même sortie (reproductibilité)
 - [ ] Table de mapping des labels documentée (sources des notations)
 - [ ] L4 : diagramme Mermaid final + rôle de chaque champ (classification / NLP / vision / traçabilité) → PDF
