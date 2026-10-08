@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     newsdata_categories: str = "politics,health,world,science"
     globalvoices_languages: str = "fr,en"
 
+    # --- Transformation ---
+    # Sources dont les contenus reçoivent le label « vrai » par proxy (vide : aucun proxy)
+    label_proxy_vrai_sources: str = ""
+
     # --- Stockage fichiers ---
     data_dir: Path = Path("data")
 

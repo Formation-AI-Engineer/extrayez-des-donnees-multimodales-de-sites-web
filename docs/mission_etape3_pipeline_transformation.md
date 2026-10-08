@@ -87,8 +87,11 @@ erDiagram
   - [x] `clean.py` : `nettoie_texte()` (HTML sans légendes/crédits photo, entités, NFC,
     contrôles, espaces), `normalise_date()` (UTC, rejet futur / < 1990), `normalise_langue()`
     (langue **déclarée** par la source → ISO 639-1 : pas de détection nécessaire)
-  - [ ] `normalise_label()` + table de correspondance ; `label_origine` (fact_check / proxy) —
-    proxy « vrai » paramétrable, vide par défaut (en attente de l'avis du mentor)
+  - [x] `labels.py` : `normalise_label()` (table exacte puis mots-clés sur la 1re proposition :
+    « False. The video shows… » → `faux`), `projection_binaire()`, `etiquette()` →
+    `label` / `label_binaire` / `label_origine` (fact_check / proxy) ; proxy « vrai »
+    paramétrable (`LABEL_PROXY_VRAI_SOURCES`), vide par défaut ; satire / parodie → pas de label.
+    Sur le lot du 07/10 : 118 notations sur 124 classées (6 ambiguës ou satiriques)
   - [ ] `valide_image()` + `verifie_association()`
   - [ ] `deduplique()`, `genere_colonnes()`, `exporte()` (Parquet + rapport de qualité)
 - [ ] CLI `python -m checkit.transform --run-id …` ; même entrée → même sortie (reproductibilité)

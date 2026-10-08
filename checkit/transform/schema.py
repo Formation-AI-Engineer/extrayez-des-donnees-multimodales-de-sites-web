@@ -57,6 +57,14 @@ COLUMNS: dict[str, Column] = {
     "verificateur": Column("string", "traçabilité", "Fact-checker (ex. Factuel AFP)"),
     "url_verification": Column("string", "traçabilité", "Article de vérification"),
     "date_verification": Column("datetime64[ns, UTC]", "traçabilité", "Date de la vérification"),
+    # --- label (cible de classification) ---
+    "label": Column("string", "classification",
+                    "Label normalisé : faux, trompeur, vrai, non_verifiable"),
+    "label_binaire": Column("Int64", "classification",
+                            "Cible binaire : 1 = désinformation (faux, trompeur), 0 = vrai"),
+    "label_origine": Column("string", "classification",
+                            "fact_check (notation d'un fact-checker) ou proxy (source réputée "
+                            "fiable)"),
 }
 
 
