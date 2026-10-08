@@ -19,6 +19,7 @@ plus une **étape 0** de préparation d'environnement.
 | [`mission_etape1_exploration_sources.md`](mission_etape1_exploration_sources.md) | Sources candidates, critères de qualification, rapport (L1) |
 | [`mission_etape2_scripts_extraction.md`](mission_etape2_scripts_extraction.md) | Extracteurs modulaires, logs, retries, quotas (L2) |
 | [`mission_etape3_pipeline_transformation.md`](mission_etape3_pipeline_transformation.md) | Nettoyage, validation texte-image, Parquet (L3) + modèle conceptuel (L4) |
+| [`table_correspondance_labels.md`](table_correspondance_labels.md) | Notations des fact-checkers → faux / trompeur / vrai / non vérifiable |
 | [`mission_etape4_orchestration_airflow.md`](mission_etape4_orchestration_airflow.md) | DAG ETL, chargement PostgreSQL, sécurité de la base (L5) |
 | [`mission_etape5_kpi_monitoring.md`](mission_etape5_kpi_monitoring.md) | KPI, tableau de bord Streamlit (L6), plan de monitoring (L7) |
 | [`livrables_bilan.md`](livrables_bilan.md) | Packaging, nommage, autoévaluation, démonstration, bilan |
@@ -42,7 +43,7 @@ plus une **étape 0** de préparation d'environnement.
 | Logs, try/except, retries + backoff, paramètres configurables, respect des quotas | 2 | [ ] |
 | **L2** — Scripts d'extraction automatisée | 2 | [x] |
 | Pipeline lecture → traitement → export (Parquet), journalisé et reproductible | 3 | [x] |
-| Normalisation des labels de véracité (mapping des notations des fact-checkers) | 3 | [ ] |
+| Normalisation des labels de véracité (mapping des notations des fact-checkers) | 3 | [x] |
 | **L3** — Pipeline de transformation reproductible | 3 | [~] |
 | **L4** — Schéma de données (modèle conceptuel Mermaid → PDF) | 3 | [ ] |
 | Schéma physique PostgreSQL + chargement idempotent (upsert) | 4 | [ ] |

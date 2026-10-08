@@ -113,5 +113,8 @@ erDiagram
 - [x] CLI `python -m checkit.transform [--run-id …]` (défaut : lot le plus récent ; code de
   sortie 1 en cas d'échec) ; même entrée → même sortie : deux exécutions sur le lot du 07/10
   produisent des fichiers Parquet et JSON **identiques à l'octet près** (test automatisé)
-- [ ] Table de mapping des labels documentée (sources des notations)
+- [x] Table de mapping des labels documentée (sources des notations) :
+  [`table_correspondance_labels.md`](table_correspondance_labels.md) — catégories, règles,
+  justifications, couverture sur les lots du 07/10 (118 / 124 classées), échelles PolitiFact /
+  Snopes / ClaimReview
 - [ ] L4 : diagramme Mermaid final + rôle de chaque champ (classification / NLP / vision / traçabilité) → PDF
