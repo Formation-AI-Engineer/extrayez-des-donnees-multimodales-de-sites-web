@@ -35,7 +35,9 @@ contenu, URL image, métadonnées), leurs **types** et leur **rôle dans le cas 
 
 Chaque fonction logue **entrées / sorties / rejets avec motif** → alimente les KPI de l'étape 5.
 
-## Modèle conceptuel (ébauche — L4 à finaliser)
+## Modèle conceptuel (ébauche initiale)
+
+> Version finale : [`modele_conceptuel_donnees.md`](modele_conceptuel_donnees.md) (L4).
 ```mermaid
 erDiagram
     SOURCE ||--o{ PUBLICATION : publie
@@ -117,4 +119,7 @@ erDiagram
   [`table_correspondance_labels.md`](table_correspondance_labels.md) — catégories, règles,
   justifications, couverture sur les lots du 07/10 (118 / 124 classées), échelles PolitiFact /
   Snopes / ClaimReview
-- [ ] L4 : diagramme Mermaid final + rôle de chaque champ (classification / NLP / vision / traçabilité) → PDF
+- [x] L4 : [`modele_conceptuel_donnees.md`](modele_conceptuel_donnees.md) — diagramme Mermaid
+  final (8 entités : SOURCE, LOT_EXTRACTION, PUBLICATION, IMAGE, VERIFICATION, VERIFICATEUR,
+  LABEL, REJET), cardinalités, contraintes, type / rôle / usage par le modèle de chaque attribut,
+  fuites de la cible signalées ; export PDF à faire au packaging (bilan)
