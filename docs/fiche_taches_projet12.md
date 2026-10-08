@@ -41,7 +41,7 @@ plus une **étape 0** de préparation d'environnement.
 | Téléchargement / vérification des images (format, accessibilité) | 2 | [ ] |
 | Logs, try/except, retries + backoff, paramètres configurables, respect des quotas | 2 | [ ] |
 | **L2** — Scripts d'extraction automatisée | 2 | [x] |
-| Pipeline lecture → traitement → export (Parquet), journalisé et reproductible | 3 | [ ] |
+| Pipeline lecture → traitement → export (Parquet), journalisé et reproductible | 3 | [x] |
 | Normalisation des labels de véracité (mapping des notations des fact-checkers) | 3 | [ ] |
 | **L3** — Pipeline de transformation reproductible | 3 | [~] |
 | **L4** — Schéma de données (modèle conceptuel Mermaid → PDF) | 3 | [ ] |

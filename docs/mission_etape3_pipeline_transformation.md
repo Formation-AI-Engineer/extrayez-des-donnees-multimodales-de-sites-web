@@ -80,7 +80,7 @@ erDiagram
 ```
 
 ## Tâches
-- [~] Module `checkit/transform/` (fonctions ci-dessus) + tests unitaires
+- [x] Module `checkit/transform/` (fonctions ci-dessus) + tests unitaires
   - [x] `schema.py` : schéma commun (28 colonnes : type, rôle, description) — base du L4
   - [x] `mapping.py` : `lire_brut()`, `latest_run_id()`, un mapping par source, `publication_id`
     stable ; titre de l'article de vérification isolé dans `verdict_titre` (fuite du verdict)
@@ -110,6 +110,8 @@ erDiagram
     rejets par motif, sorties, labels, images) ; types imposés par `schema.py`.
     Lot du 07/10 : 300 entrées → 298 publications (2 vérifications sans date), 93 labels,
     121 images valides
-- [ ] CLI `python -m checkit.transform --run-id …` ; même entrée → même sortie (reproductibilité)
+- [x] CLI `python -m checkit.transform [--run-id …]` (défaut : lot le plus récent ; code de
+  sortie 1 en cas d'échec) ; même entrée → même sortie : deux exécutions sur le lot du 07/10
+  produisent des fichiers Parquet et JSON **identiques à l'octet près** (test automatisé)
 - [ ] Table de mapping des labels documentée (sources des notations)
 - [ ] L4 : diagramme Mermaid final + rôle de chaque champ (classification / NLP / vision / traçabilité) → PDF
