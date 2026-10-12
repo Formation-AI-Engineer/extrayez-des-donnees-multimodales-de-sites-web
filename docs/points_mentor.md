@@ -45,7 +45,34 @@ session de mentorat. Les **questions ouvertes** sont regroupées en fin de docum
   (licence **CC BY** : texte + image conservés si la légende indique une licence libre).
 - Détail et citations : `mission_etape1_exploration_sources.md`, section « Droits d'usage ».
 
-## 3. Questions ouvertes
+## 3. Étape 3 : pipeline de transformation (L3, L4)
+
+### 3.1 Résultat sur le lot du 07/10/2026
+- 300 entrées → **298 publications** (2 vérifications sans date rejetées) ; 152 fr, 146 en.
+- **93 publications labellisées** (65 faux, 17 trompeur, 9 vrai, 2 non vérifiable), toutes issues
+  de Google Fact Check ; 118 notations sur 124 classées (6 ambiguës ou satiriques).
+- **121 images valides** (29 Global Voices, 92 NewsData) ; 2 visuels génériques et 1 vignette 80×80
+  écartés. Rapport de qualité : `data/processed/rapports/20261007T155606Z.json`.
+- **Reproductibilité** : deux exécutions sur le même lot → Parquet et JSON identiques à l'octet près
+  (test automatisé).
+
+### 3.2 Décisions et écarts par rapport à l'énoncé
+- **Paquet `checkit/transform/`** (8 modules + CLI `python -m checkit.transform`) plutôt qu'un seul
+  `.py` / `.ipynb` : fonctions testables séparément, réutilisées telles quelles par le DAG (étape 4).
+- **Fuite de la cible** : le titre de l'article de vérification (« False. The video shows… ») est
+  isolé dans `verdict_titre`, hors des entrées du modèle.
+- **Langue déclarée par la source** (→ ISO 639-1) au lieu d'une détection automatique
+  (`detecte_langue()` prévu au départ) : les trois sources la fournissent.
+- **Date « future » jugée par rapport à la date de collecte**, et non à l'heure d'exécution :
+  condition de la reproductibilité.
+- **Proxy « vrai » paramétrable mais vide par défaut** (`LABEL_PROXY_VRAI_SOURCES`) : aucune source
+  non fact-checkée n'est labellisée sans décision explicite ; satire / parodie → pas de label
+  (opinion ≠ désinformation).
+- **L4 en Mermaid** (`modele_conceptuel_donnees.md`, 8 entités) ; export PDF prévu au packaging.
+
+## 4. Questions ouvertes
+- [ ] **Aucun exemple à la fois labellisé et illustré** (étape 3) : les 93 labels viennent tous de Google Fact Check (pas d'image stockée), les 121 images valides de Global Voices / NewsData (sans label). Le jeu n'est donc pas encore multimodal pour l'entraînement, et la classe « vrai » ne compte que 9 exemples. Acceptable pour un projet centré ETL, ou faut-il une stratégie (proxy « vrai », URL d'image des fact-checks, autre source labellisée) ?
+- [ ] **Format des livrables L3 / L4** : paquet multi-fichiers accepté pour L3 ? Mermaid dans un `.md` suffit-il pour L4, ou PDF obligatoire ?
 - [ ] **Déséquilibre modalité / label** : les exemples « faux » (Google Fact Check) n'ont pas d'image stockée, les « vrai par proxy » (Global Voices) en ont → risque que le modèle apprenne « image présente = vrai ». Quelle stratégie attendue ?
 - [ ] **Droits d'usage** : les éditeurs s'opposent à la fouille de données (L122-5-3). Pour un projet de formation, faut-il s'en tenir aux sources sous licence ouverte pour **stocker les images**, ou conserver seulement les URL des autres sources suffit-il ?
 - [ ] Nombre de sources à **automatiser** dans le pipeline : 3 suffisent-elles si le rapport en qualifie davantage ?
