@@ -15,9 +15,9 @@ pour chaque étape** et est **exécutable en local**.
 
 ## DAG prévu : `checkit_multimodal_etl`
 ```
-extract_factcheck ─┐
-extract_rss ───────┼──► transform ──► load_staging ──► merge_publications ──► compute_kpis
-extract_newsdata ──┘
+extract_factcheck ────┐
+extract_newsdata ─────┼──► transform ──► load_staging ──► merge_publications ──► compute_kpis
+extract_globalvoices ─┘
 ```
 - Imports Airflow 3 : `from airflow.sdk import DAG` ; `from airflow.providers.standard.operators.python import PythonOperator`.
 - Chaque tâche = **un appel** à une fonction de `checkit` ; passage de **chemins** via XCom.
@@ -39,12 +39,20 @@ extract_newsdata ──┘
 ## Sécurité (déjà en place — cf. étape 0)
 - Authentification **SCRAM-SHA-256**, port lié à `127.0.0.1`, secrets dans `.env` (non versionné).
 - **Moindre privilège** : `checkit_etl` (écriture), `checkit_reader` (lecture seule, dashboard), aucun droit `PUBLIC`.
-- **Chiffrement / pseudonymisation** des données sensibles via `pgcrypto` (ex. hash salé des noms
-  d'auteurs / comptes de réseaux sociaux) ; clé Fernet d'Airflow pour les Connections.
+- **Chiffrement** de la donnée personnelle (l'**auteur** : personne à l'origine d'une allégation,
+  journaliste) avec `pgp_sym_encrypt` (`pgcrypto`) → colonne `auteur_chiffre` ; clé dans `.env`
+  (`WAREHOUSE_ENCRYPTION_KEY`), jamais en base ; le tableau de bord (`checkit_reader`) ne voit que
+  le chiffré. Réversible (et non empreinte salée) : l'attribution CC BY de Global Voices exige de
+  pouvoir citer l'auteur. Clé Fernet d'Airflow pour les Connections.
 - À discuter : TLS entre conteneurs, rotation des mots de passe, Airflow Connection vs variables d'environnement.
 
 ## Tâches
-- [ ] Schéma physique (DDL) `checkit/load/schema.sql` : `sources`, `publications`, `images`, `verdicts`, `pipeline_runs`, `task_metrics`
+- [x] Schéma physique (DDL) `checkit/load/schema.sql` : une table par entité du L4 (`sources`,
+  `lots_extraction`, `publications`, `images`, `verificateurs`, `verifications`, `labels`,
+  `rejets`) + `metriques_taches` (KPI étape 5). Cardinalités 0..1 par clé primaire = clé
+  étrangère (`publication_id`) ; règles métier en `CHECK` (label ↔ cible binaire, image valide ↔
+  sans motif de rejet, fichier conservé ↔ statut `stockee`) ; images hors base (chemin + SHA-256) ;
+  rapport de qualité du lot en `jsonb`. Idempotent, testé avec le rôle `checkit_etl`
 - [ ] `checkit/load/` : création idempotente du schéma, staging + upsert, journalisation
 - [ ] DAG `dags/checkit_multimodal_etl.py`
 - [ ] Exécution complète en local + captures UI (graphe, Gantt, logs d'une tâche, historique de runs)
