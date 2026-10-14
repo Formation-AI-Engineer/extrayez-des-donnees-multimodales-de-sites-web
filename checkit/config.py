@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     image_min_side: int = 150  # pixels : en dessous, vignette inexploitable
     text_min_chars: int = 20  # titre + contenu : en dessous, texte inexploitable
 
+    # --- Orchestration ---
+    # Nombre minimal de sources extraites pour transformer un lot (les autres peuvent échouer)
+    min_sources_extraites: int = 2
+
     # --- Stockage fichiers ---
     data_dir: Path = Path("data")
 

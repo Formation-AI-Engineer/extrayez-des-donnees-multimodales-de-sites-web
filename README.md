@@ -80,7 +80,52 @@ uv run python -m checkit.extract            # extraction des 3 sources → data/
 uv run python -m checkit.transform          # transformation du dernier lot → data/processed/
 uv run python -m checkit.transform --run-id 20261007T155606Z   # rejouer un lot donné
 uv run python -m checkit.load               # chargement du dernier lot dans l'entrepôt (idempotent)
+
+docker compose exec airflow-scheduler airflow dags unpause checkit_multimodal_etl
+docker compose exec airflow-scheduler airflow dags trigger checkit_multimodal_etl   # run manuel
 ```
+
+### Bases de données
+
+Deux bases PostgreSQL distinctes : l'**entrepôt** du projet (`warehouse-db`, exposé sur
+`127.0.0.1:5433` uniquement) et la **base interne d'Airflow** (`airflow-db`, non exposée). Port
+PostgreSQL et non page web : s'y connecter avec `psql` ou un client SQL, pas un navigateur.
+
+```bash
+# Entrepôt, en lecture seule (rôle du tableau de bord) — tables dans le schéma `checkit`
+docker compose exec warehouse-db sh -c 'PGPASSWORD="$WAREHOUSE_READER_PASSWORD" psql -h localhost -U checkit_reader -d checkit'
+# Entrepôt, rôle d'écriture du pipeline (à réserver aux vérifications)
+docker compose exec warehouse-db sh -c 'PGPASSWORD="$WAREHOUSE_ETL_PASSWORD" psql -h localhost -U checkit_etl -d checkit'
+# Base interne d'Airflow (consultation seulement : Airflow la gère)
+docker compose exec airflow-db psql -U airflow -d airflow
+```
+
+Client graphique (PyCharm *Database*, DBeaver…) : hôte `localhost`, port `5433`, base `checkit`,
+utilisateur `checkit_reader`, mot de passe `WAREHOUSE_READER_PASSWORD` du `.env`.
+
+Requêtes utiles dans `psql` :
+
+```sql
+\dt                                          -- tables du schéma
+\d publications                              -- colonnes, contraintes, index d'une table
+\q                                           -- quitter
+
+-- Entrepôt
+SELECT lot_id, nb_entrees, nb_rejets, nb_publications, charge_le FROM lots_extraction;
+SELECT source_id, count(*) FROM publications GROUP BY 1;
+SELECT categorie, count(*) FROM labels GROUP BY 1 ORDER BY 2 DESC;
+SELECT statut, valide, count(*) FROM images GROUP BY 1, 2;
+SELECT motif, count(*) FROM rejets GROUP BY 1;
+SELECT task_id, statut, fin - debut AS duree, nb_sorties FROM metriques_taches ORDER BY debut DESC;
+
+-- Base d'Airflow
+SELECT dag_id, run_id, state, start_date FROM dag_run ORDER BY start_date DESC;
+SELECT task_id, state, try_number, start_date FROM task_instance ORDER BY start_date DESC LIMIT 10;
+```
+
+La colonne `auteur_chiffre` reste illisible sans la clé `WAREHOUSE_ENCRYPTION_KEY` (données
+personnelles chiffrées) et le rôle lecture seule n'a pas accès aux tables de transit `stg_*` :
+c'est voulu.
 
 *(Les commandes du tableau de bord seront ajoutées à l'étape 5.)*
 

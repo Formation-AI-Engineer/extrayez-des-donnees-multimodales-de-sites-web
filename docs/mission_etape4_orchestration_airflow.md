@@ -15,9 +15,9 @@ pour chaque étape** et est **exécutable en local**.
 
 ## DAG prévu : `checkit_multimodal_etl`
 ```
-extract_factcheck ────┐
-extract_newsdata ─────┼──► transform ──► load_staging ──► merge_publications ──► compute_kpis
-extract_globalvoices ─┘
+prepare_lot ──► extract_factcheck ────┐
+            ├─► extract_newsdata ─────┼──► transform ──► load_staging ──► merge_publications
+            └─► extract_globalvoices ─┘
 ```
 - Imports Airflow 3 : `from airflow.sdk import DAG` ; `from airflow.providers.standard.operators.python import PythonOperator`.
 - Chaque tâche = **un appel** à une fonction de `checkit` ; passage de **chemins** via XCom.
@@ -61,6 +61,12 @@ extract_globalvoices ─┘
   tests d'intégration dans une transaction annulée. Lot du 07/10 : 298 publications, 196 images
   (121 valides), 98 vérifications, 23 vérificateurs, 93 labels, 2 rejets ; 2e chargement → 0
   insertion, 0 modification
-- [ ] DAG `dags/checkit_multimodal_etl.py`
+- [x] DAG `dags/checkit_multimodal_etl.py` : `prepare_lot` (schéma + identifiant du lot) → 3
+  extractions en parallèle → `transform` (`trigger_rule="all_done"`, au moins
+  `MIN_SOURCES_EXTRAITES` sources) → `load_staging` → `merge_publications` ; un appel par tâche à
+  `checkit/orchestration.py`, seul le `run_id` passe par XCom ; `@daily`, `catchup=False`,
+  `max_active_runs=1`, 2 nouvelles tentatives, `execution_timeout` ; chaque fin de tâche
+  enregistrée dans `metriques_taches` (callbacks `checkit/load/metrics.py`). `compute_kpis`
+  reporté à l'étape 5 (tableau de bord). Image Airflow reconstruite (`protego` manquant)
 - [ ] Exécution complète en local + captures UI (graphe, Gantt, logs d'une tâche, historique de runs)
 - [ ] Test d'échec contrôlé (clé API invalide) → retries puis échec visible
