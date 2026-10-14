@@ -79,6 +79,7 @@ docker compose down                         # arrêt (-v pour effacer les bases)
 uv run python -m checkit.extract            # extraction des 3 sources → data/raw/
 uv run python -m checkit.transform          # transformation du dernier lot → data/processed/
 uv run python -m checkit.transform --run-id 20261007T155606Z   # rejouer un lot donné
+uv run python -m checkit.load               # chargement du dernier lot dans l'entrepôt (idempotent)
 ```
 
 *(Les commandes du tableau de bord seront ajoutées à l'étape 5.)*

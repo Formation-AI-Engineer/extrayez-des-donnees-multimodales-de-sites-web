@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     warehouse_etl_password: str = ""
     warehouse_reader_user: str = "checkit_reader"
     warehouse_reader_password: str = ""
+    # Clé de chiffrement des données personnelles (pgp_sym_encrypt) : jamais stockée en base
+    warehouse_encryption_key: str = ""
 
     log_level: str = "INFO"
 
