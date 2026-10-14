@@ -1,0 +1,15 @@
+# Test d'échec contrôlé du DAG (étape 4) : clé Google Fact Check invalide, sans toucher au .env.
+# Seul le scheduler change : avec le LocalExecutor, c'est lui qui exécute les tâches.
+#
+#   docker compose -f docker-compose.yml -f docker/echec_controle.yml up -d airflow-scheduler
+#   docker compose exec airflow-scheduler airflow dags trigger checkit_multimodal_etl
+#   ... puis retour à la normale (clé du .env) :
+#   docker compose up -d airflow-scheduler
+#
+# Attendu : extract_factcheck échoue (HTTP 400), 2 nouvelles tentatives puis échec ; les deux
+# autres extractions, la transformation (2 sources sur 3) et le chargement réussissent.
+
+services:
+  airflow-scheduler:
+    environment:
+      GOOGLE_FACTCHECK_API_KEY: cle-invalide-test-echec-controle

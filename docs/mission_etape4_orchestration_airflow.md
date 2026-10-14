@@ -69,5 +69,13 @@ prepare_lot ──► extract_factcheck ────┐
   extractions : Global Voices a pris 19 min 28 s au 1er run, à cause du Crawl-delay) ; chaque fin de tâche
   enregistrée dans `metriques_taches` (callbacks `checkit/load/metrics.py`). `compute_kpis`
   reporté à l'étape 5 (tableau de bord). Image Airflow reconstruite (`protego` manquant)
-- [ ] Exécution complète en local + captures UI (graphe, Gantt, logs d'une tâche, historique de runs)
-- [ ] Test d'échec contrôlé (clé API invalide) → retries puis échec visible
+- [x] Exécution complète en local + captures UI (`docs/captures/etape4/01` à `07`) : run planifié
+  du 14/10, 7 tâches en succès au 1er essai, 19 min 44 s (Global Voices 19 min 28 s) ; lot
+  `20261014T143405Z` : 300 publications, dont 148 nouvelles (152 déjà connues depuis le 07/10) ;
+  `load_staging` + `merge_publications` rejouées (essai 2) → 0 insertion, 0 modification
+- [x] Test d'échec contrôlé (`docker/echec_controle.yml` : clé Google invalide dans le seul
+  scheduler, `.env` intact) : `extract_factcheck` → HTTP 400, 2 nouvelles tentatives puis échec
+  (rouge), consigné dans `metriques_taches` (`echec` + erreur) ; les 2 autres sources, la
+  transformation (2 sources ≥ `MIN_SOURCES_EXTRAITES`) et le chargement réussissent (lot
+  `20261014T162800Z` : 200 publications). Le run est marqué **réussi** (sa dernière tâche réussit) :
+  l'échec reste visible au niveau de la tâche
