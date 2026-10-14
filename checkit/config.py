@@ -57,6 +57,15 @@ class Settings(BaseSettings):
     # Nombre minimal de sources extraites pour transformer un lot (les autres peuvent échouer)
     min_sources_extraites: int = 2
 
+    # --- KPI et seuils d'alerte (étape 5) ---
+    kpi_taux_valides_min: float = 0.70  # critique : publications gardées / entrées
+    kpi_taux_doublons_max: float = 0.30  # doublons / entrées
+    kpi_taux_images_valides_min: float = 0.50  # images valides / images proposées
+    kpi_part_classe_min: float = 0.10  # classe minoritaire de la cible binaire
+    kpi_duree_facteur_max: float = 2.0  # durée d'une tâche / sa médiane historique
+    kpi_quota_newsdata_max: float = 0.80  # crédits NewsData consommés dans la journée / quota
+    newsdata_credits_jour: int = 200  # quota de l'offre gratuite NewsData.io
+
     # --- Stockage fichiers ---
     data_dir: Path = Path("data")
 

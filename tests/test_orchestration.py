@@ -12,13 +12,16 @@ RUN = "20261007T100000Z"
 
 
 def test_extrait_counts_items(monkeypatch, settings):
-    def fake_extract(run_id):
+    def fake_extract(run_id, client):
+        client.request_count = 3
+        client.requests_by_domain.update({"newsdata.io": 2, "img.site.fr": 1})
         return write_jsonl("newsdata", run_id, [{"a": 1}, {"a": 2}], settings)
 
     monkeypatch.setitem(orchestration.EXTRACTORS, "newsdata", fake_extract)
 
     assert orchestration.extrait("newsdata", RUN) == {
-        "source": "newsdata", "run_id": RUN, "elements": 2, "fichier": f"{RUN}.jsonl"}
+        "source": "newsdata", "run_id": RUN, "elements": 2, "fichier": f"{RUN}.jsonl",
+        "requetes_http": 3, "requetes_par_domaine": {"newsdata.io": 2, "img.site.fr": 1}}
 
 
 def test_transform_requires_minimum_sources(monkeypatch, settings):

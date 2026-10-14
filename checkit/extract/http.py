@@ -19,6 +19,7 @@ les messages d'erreur.
 """
 
 import time
+from collections import Counter
 from urllib.parse import urlparse
 
 import requests
@@ -77,6 +78,7 @@ class HttpClient:
         self._robots: dict[str, Protego | None] = {}
         self._crawl_delay: dict[str, float] = {}  # domaine → Crawl-delay du robots.txt
         self.request_count = 0
+        self.requests_by_domain: Counter[str] = Counter()  # quotas d'API, coût (KPI étape 5)
 
     # --- robots.txt -------------------------------------------------------------------------
     def allowed_by_robots(self, url: str) -> bool:
@@ -156,6 +158,7 @@ class HttpClient:
             time.sleep(wait)
         try:
             self.request_count += 1
+            self.requests_by_domain[domain] += 1
             return self.session.get(url, timeout=self.settings.http_timeout_seconds, **kwargs)
         finally:
             self._last_call[domain] = time.monotonic()

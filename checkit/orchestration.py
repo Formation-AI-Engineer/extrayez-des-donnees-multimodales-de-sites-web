@@ -8,6 +8,7 @@ les données : celles-ci transitent par des fichiers (``data/``) et par l'entrep
 
 from checkit.config import Settings, get_settings
 from checkit.extract import factcheck, globalvoices, newsdata
+from checkit.extract.http import HttpClient
 from checkit.extract.storage import new_run_id
 from checkit.load.merge import fusionne
 from checkit.load.staging import charge_staging
@@ -34,11 +35,17 @@ def prepare_lot() -> str:
 
 
 def extrait(source: str, run_id: str) -> dict:
-    """Extrait une source dans le lot ``run_id`` (un fichier JSONL par source)."""
-    path = EXTRACTORS[source](run_id=run_id)
+    """Extrait une source dans le lot ``run_id`` (un fichier JSONL par source).
+
+    Le nombre de requêtes HTTP, par domaine, mesure le coût de l'extraction (quotas d'API).
+    """
+    client = HttpClient()
+    path = EXTRACTORS[source](run_id=run_id, client=client)
     with path.open(encoding="utf-8") as f:
         nb = sum(1 for _ in f)
-    return {"source": source, "run_id": run_id, "elements": nb, "fichier": path.name}
+    return {"source": source, "run_id": run_id, "elements": nb, "fichier": path.name,
+            "requetes_http": client.request_count,
+            "requetes_par_domaine": dict(client.requests_by_domain)}
 
 
 def sources_extraites(run_id: str, settings: Settings | None = None) -> list[str]:
