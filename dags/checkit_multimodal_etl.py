@@ -2,7 +2,8 @@
 
     prepare_lot ──► extract_factcheck ────┐
                 ├─► extract_newsdata ─────┼──► transform ──► load_staging ──► merge_publications
-                └─► extract_globalvoices ─┘
+                └─► extract_globalvoices ─┘                                         │
+                                                                     controle_qualite ◄┘
 
 - Chaque tâche est un ``PythonOperator`` qui appelle **une** fonction de ``checkit.orchestration``
   (code métier testé hors d'Airflow) ; seul l'identifiant du lot circule par XCom.
@@ -11,6 +12,9 @@
   produit leur fichier.
 - Chargement idempotent (upsert) : relancer une tâche ou un run ne crée pas de doublon.
 - Chaque fin de tâche (succès ou échec) est consignée dans ``metriques_taches`` (KPI étape 5).
+- ``controle_qualite`` tourne toujours en dernier : il calcule les KPI du lot, enregistre KPI et
+  alertes, et **échoue en cas d'alerte critique** (source manquante, tâche en échec, données
+  inexploitables) : le run passe alors en échec au lieu de rester vert.
 """
 
 from datetime import datetime, timedelta
@@ -23,6 +27,7 @@ from checkit.load.metrics import enregistre_echec, enregistre_metrique
 from checkit.orchestration import (
     EXTRACTORS,
     charge_staging_lot,
+    controle_lot,
     extrait,
     fusionne_lot,
     prepare_lot,
@@ -77,4 +82,12 @@ with DAG(
     merge = PythonOperator(
         task_id="merge_publications", python_callable=fusionne_lot, op_kwargs={"run_id": RUN_ID})
 
-    prepare >> extractions >> transform >> load_staging >> merge
+    controle = PythonOperator(
+        task_id="controle_qualite",
+        python_callable=controle_lot,
+        op_kwargs={"run_id": RUN_ID, "dag_run_id": "{{ run_id }}"},
+        trigger_rule="all_done",  # même après un échec : c'est lui qui le signale au niveau du run
+        retries=0,  # un contrôle relancé donnerait le même verdict
+    )
+
+    prepare >> extractions >> transform >> load_staging >> merge >> controle

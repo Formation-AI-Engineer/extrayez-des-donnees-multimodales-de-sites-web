@@ -133,3 +133,28 @@ CREATE TABLE IF NOT EXISTS metriques_taches (
     details     jsonb
 );
 CREATE INDEX IF NOT EXISTS metriques_taches_run_idx ON metriques_taches (dag_run_id);
+
+-- KPI de chaque lot, calculés par la tâche de contrôle du DAG (checkit/kpi.py) : historique du
+-- tableau de bord ; recalculés (remplacés) si le contrôle est relancé
+CREATE TABLE IF NOT EXISTS kpi_lots (
+    lot_id         text PRIMARY KEY REFERENCES lots_extraction ON DELETE CASCADE,
+    dag_run_id     text,
+    calcule_le     timestamptz NOT NULL DEFAULT now(),
+    kpis           jsonb NOT NULL,
+    nb_critiques   integer NOT NULL CHECK (nb_critiques >= 0),
+    nb_avertissements integer NOT NULL CHECK (nb_avertissements >= 0)
+);
+
+-- Alertes levées par le contrôle d'un lot (seuils KPI_* du .env)
+CREATE TABLE IF NOT EXISTS alertes (
+    alerte_id  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lot_id     text,                                  -- sans clé étrangère : lot parfois non chargé
+    dag_run_id text,
+    kpi        text NOT NULL,
+    valeur     double precision,
+    seuil      double precision,
+    gravite    text NOT NULL CHECK (gravite IN ('critique', 'avertissement')),
+    message    text NOT NULL,
+    cree_le    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS alertes_lot_idx ON alertes (lot_id);

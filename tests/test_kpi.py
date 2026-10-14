@@ -4,6 +4,7 @@
 annulée à la fin (test ignoré si l'entrepôt est injoignable).
 """
 
+import contextlib
 import json
 from datetime import UTC, datetime
 
@@ -11,6 +12,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
+from checkit import orchestration
 from checkit.config import Settings
 from checkit.kpi import evalue_alertes, kpis_lot
 from checkit.load.warehouse import cree_schema, get_engine
@@ -120,3 +122,76 @@ def test_kpis_lot_from_warehouse(warehouse):
     assert k["duree_run_s"] == 210  # 1re exécution de chaque tâche : 10:00 → 10:03:30
     assert k["durees_taches_s"]["merge_publications"] == 30.0
     assert (k["requetes_http"], k["credits_newsdata_jour"]) == ({"newsdata": 12}, 10)
+
+
+# --- tâche de contrôle du DAG ---
+
+def insere_lot(conn, entrees: dict) -> None:
+    sorties = sum(entrees.values())
+    rapport = {"entrees": entrees, "rejets": {}, "sorties": entrees,
+               "labels": {"aucun": sorties - 4, "faux": 2, "vrai": 2}, "images_valides": 1,
+               "images_rejetees": {"pas d'image": sorties - 1}}
+    conn.execute(text(
+        "INSERT INTO lots_extraction (lot_id, date_collecte, nb_entrees, nb_rejets, "
+        "nb_publications, rapport) VALUES (:lot, now(), :n, 0, :n, CAST(:r AS jsonb))"),
+        {"lot": LOT, "n": sorties, "r": json.dumps(rapport)})
+
+
+@pytest.fixture
+def controle(warehouse, monkeypatch):
+    """``controle_lot`` écrit dans la transaction du test (annulée à la fin)."""
+    conn, settings = warehouse
+
+    class Engine:
+        def begin(self):
+            return contextlib.nullcontext(conn)
+
+    monkeypatch.setattr(orchestration, "get_engine", lambda role: Engine())
+    return conn, settings
+
+
+def alertes_du_lot(conn, lot=LOT) -> dict[str, str]:
+    return dict(conn.execute(text("SELECT kpi, gravite FROM alertes WHERE lot_id = :lot"),
+                             {"lot": lot}).all())
+
+
+def test_controle_passes_a_complete_lot(controle):
+    conn, settings = controle
+    insere_lot(conn, {"factcheck": 10, "globalvoices": 10, "newsdata": 10})
+
+    result = orchestration.controle_lot(LOT, "manual__test", settings)
+
+    assert (result["alertes_critiques"], result["publications"]) == (0, 30)
+    assert alertes_du_lot(conn) == {}
+    assert conn.execute(text("SELECT nb_critiques FROM kpi_lots WHERE lot_id = :lot"),
+                        {"lot": LOT}).scalar_one() == 0
+
+
+def test_controle_fails_run_when_a_source_is_missing(controle):
+    conn, settings = controle
+    insere_lot(conn, {"globalvoices": 10, "newsdata": 10})
+
+    with pytest.raises(RuntimeError, match="Lot incomplet : 2 source"):
+        orchestration.controle_lot(LOT, "manual__test", settings)
+
+    assert alertes_du_lot(conn) == {"sources_extraites": "critique"}  # enregistrée malgré l'échec
+
+
+def test_controle_replaces_previous_alerts(controle):
+    conn, settings = controle
+    insere_lot(conn, {"globalvoices": 10, "newsdata": 10})
+    for _ in range(2):
+        with pytest.raises(RuntimeError):
+            orchestration.controle_lot(LOT, "manual__test", settings)
+
+    assert conn.execute(text("SELECT count(*) FROM alertes WHERE lot_id = :lot"),
+                        {"lot": LOT}).scalar_one() == 1
+
+
+def test_controle_fails_when_lot_was_not_loaded(controle):
+    conn, settings = controle
+
+    with pytest.raises(RuntimeError, match="absent de l'entrepôt"):
+        orchestration.controle_lot(LOT, "manual__test", settings)
+
+    assert alertes_du_lot(conn) == {"lot_charge": "critique"}

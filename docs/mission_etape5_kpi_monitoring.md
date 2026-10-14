@@ -48,7 +48,13 @@ monitoring** pour suivre le pipeline en production.
 6. **Cohérence** avec les automatisations du DAG (chaque alerte correspond à un mécanisme réel).
 
 ## Tâches
-- [ ] Collecte des métriques dans le pipeline (tables `pipeline_runs`, `task_metrics`)
-- [ ] Tâche `compute_kpis` dans le DAG
+- [x] Collecte des métriques : `metriques_taches` (étape 4, callbacks) + requêtes HTTP par domaine
+  dans le résultat des extractions ; `checkit/kpi.py` : `kpis_lot()` (précision, rapidité,
+  fiabilité, coût) et `evalue_alertes()` (seuils `KPI_*` du `.env`, messages en langage simple).
+  `pipeline_runs` non créée : dérivable de `metriques_taches`
+- [x] Tâche `controle_qualite` (au lieu de `compute_kpis`) : dernière du DAG, `all_done`, sans
+  nouvelle tentative ; KPI → `kpi_lots`, alertes → `alertes` ; **échoue en cas d'alerte critique**
+  (source manquante, tâche en échec, données inexploitables, lot non chargé) → run en échec.
+  Historique recalculé pour les 3 lots : le lot de l'échec contrôlé lève 2 alertes critiques
 - [ ] `dashboard/app.py` (Streamlit + Plotly)
 - [ ] Plan de monitoring `docs/plan_monitoring.md` → PDF

@@ -14,6 +14,7 @@ Les seuils d'alerte sont réglables (``KPI_*`` dans ``.env``). Gravité ``critiq
 incomplet ou inexploitable (le contrôle met le run en échec) ; ``avertissement`` : à surveiller.
 """
 
+import json
 from pathlib import Path
 
 from sqlalchemy import Connection, text
@@ -198,3 +199,32 @@ def evalue_alertes(kpis: dict, medianes: dict[str, tuple[float, int]],
             f"Quota NewsData du jour presque épuisé : {credits} crédits sur "
             f"{s.newsdata_credits_jour}"))
     return alertes
+
+
+UPSERT_KPI = """
+INSERT INTO kpi_lots (lot_id, dag_run_id, kpis, nb_critiques, nb_avertissements)
+VALUES (:lot, :dag_run_id, CAST(:kpis AS jsonb), :nb_critiques, :nb_avertissements)
+ON CONFLICT (lot_id) DO UPDATE SET
+    dag_run_id = EXCLUDED.dag_run_id, calcule_le = now(), kpis = EXCLUDED.kpis,
+    nb_critiques = EXCLUDED.nb_critiques, nb_avertissements = EXCLUDED.nb_avertissements
+"""
+
+INSERT_ALERTE = """
+INSERT INTO alertes (lot_id, dag_run_id, kpi, valeur, seuil, gravite, message)
+VALUES (:lot, :dag_run_id, :kpi, :valeur, :seuil, :gravite, :message)
+"""
+
+
+def enregistre_controle(conn: Connection, lot_id: str | None, dag_run_id: str | None,
+                        kpis: dict | None, alertes: list[dict]) -> None:
+    """Enregistre les KPI et les alertes d'un lot ; un nouveau contrôle remplace le précédent."""
+    nb_critiques = sum(a["gravite"] == "critique" for a in alertes)
+    if lot_id:
+        conn.execute(text("DELETE FROM alertes WHERE lot_id = :lot"), {"lot": lot_id})
+    if kpis is not None:
+        conn.execute(text(UPSERT_KPI), {
+            "lot": lot_id, "dag_run_id": dag_run_id,
+            "kpis": json.dumps(kpis, ensure_ascii=False, default=str),
+            "nb_critiques": nb_critiques, "nb_avertissements": len(alertes) - nb_critiques})
+    for a in alertes:
+        conn.execute(text(INSERT_ALERTE), {"lot": lot_id, "dag_run_id": dag_run_id} | a)

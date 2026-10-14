@@ -10,6 +10,7 @@ from checkit.config import Settings, get_settings
 from checkit.extract import factcheck, globalvoices, newsdata
 from checkit.extract.http import HttpClient
 from checkit.extract.storage import new_run_id
+from checkit.kpi import alerte, enregistre_controle, evalue_alertes, kpis_lot, medianes_durees
 from checkit.load.merge import fusionne
 from checkit.load.staging import charge_staging
 from checkit.load.warehouse import cree_schema, get_engine
@@ -79,3 +80,37 @@ def fusionne_lot(run_id: str) -> dict:
     """Fusionne le staging dans les tables de l'entrepôt (upsert, auteur chiffré)."""
     with get_engine("etl").begin() as conn:
         return {"run_id": run_id} | fusionne(conn, run_id)
+
+
+def controle_lot(run_id: str | None, dag_run_id: str | None = None,
+                 settings: Settings | None = None) -> dict:
+    """Calcule les KPI du lot, enregistre KPI et alertes, et échoue en cas d'alerte critique.
+
+    Dernière tâche du DAG, exécutée même si une tâche précédente a échoué : un lot incomplet ou
+    inexploitable met ainsi le run en échec, au lieu de passer inaperçu.
+    """
+    settings = settings or get_settings()
+    lot_id = run_id if run_id and run_id != "None" else None  # prepare_lot en échec
+    with get_engine("etl").begin() as conn:
+        try:
+            kpis = kpis_lot(conn, lot_id, settings) if lot_id else None
+        except LookupError:
+            kpis = None
+        if kpis is None:
+            alertes = [alerte("lot_charge", 0, 1, "critique",
+                              f"Lot {lot_id or '(non créé)'} absent de l'entrepôt : extraction, "
+                              "transformation ou chargement en échec")]
+        else:
+            alertes = evalue_alertes(kpis, medianes_durees(conn, lot_id), settings)
+        enregistre_controle(conn, lot_id, dag_run_id, kpis, alertes)
+
+    for a in alertes:
+        log = logger.error if a["gravite"] == "critique" else logger.warning
+        log("%s : %s", a["gravite"], a["message"])
+    critiques = [a["message"] for a in alertes if a["gravite"] == "critique"]
+    if critiques:
+        raise RuntimeError(f"Contrôle du lot {lot_id} : " + " ; ".join(critiques))
+    logger.info("contrôle du lot %s : aucune alerte critique, %d avertissement(s)", lot_id,
+                len(alertes))
+    return {"run_id": lot_id, "alertes_critiques": 0, "avertissements": len(alertes),
+            "publications": kpis["publications"], "taux_valides": kpis["taux_valides"]}
