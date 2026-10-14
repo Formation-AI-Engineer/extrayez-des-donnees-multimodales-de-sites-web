@@ -175,3 +175,14 @@ def test_merge_refuses_staging_of_another_lot(warehouse):
 
     with pytest.raises(ValueError, match="Staging incohérent"):
         fusionne(conn, "20261008T000000Z", settings)
+
+
+def test_merge_refuses_empty_staging(warehouse):
+    """Fusion relancée seule : le staging a été vidé, elle ne doit rien effacer."""
+    conn, settings = warehouse
+    charge_staging(conn, RUN, settings)
+    fusionne(conn, RUN, settings)
+
+    with pytest.raises(ValueError, match="relancer load_staging"):
+        fusionne(conn, RUN, settings)
+    assert count(conn, "rejets", f"lot_id = '{RUN}'") == 1

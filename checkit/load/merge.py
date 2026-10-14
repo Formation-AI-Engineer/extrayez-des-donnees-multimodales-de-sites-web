@@ -90,7 +90,7 @@ SELECT :lot, publication_id, source, url, titre, motif FROM stg_rejets
 """
 
 
-def _verifie_staging(conn: Connection, run_id: str) -> None:
+def _verifie_lot_staging(conn: Connection, run_id: str) -> None:
     """Refuse de fusionner si les tables de transit contiennent un autre lot."""
     lots = set(conn.execute(text(
         "SELECT DISTINCT extraction_run_id FROM stg_publications "
@@ -99,14 +99,27 @@ def _verifie_staging(conn: Connection, run_id: str) -> None:
         raise ValueError(f"Staging incohérent : lot(s) {sorted(lots)} au lieu de {run_id}")
 
 
+def _verifie_staging_complet(conn: Connection, run_id: str, attendues: int) -> None:
+    """Refuse de fusionner si le staging ne contient pas tout le lot.
+
+    Cas typique : fusion relancée seule, alors que la précédente a vidé le staging ; elle
+    effacerait les rejets du lot sans rien recharger.
+    """
+    presentes = conn.execute(text("SELECT count(*) FROM stg_publications")).scalar_one()
+    if presentes != attendues:
+        raise ValueError(f"Staging incomplet pour le lot {run_id} : {presentes} publication(s) "
+                         f"au lieu de {attendues} — relancer load_staging avant la fusion")
+
+
 def fusionne(conn: Connection, run_id: str, settings: Settings | None = None) -> dict[str, int]:
     """Fusionne le lot ``run_id`` (déjà en staging) dans les tables de l'entrepôt."""
     settings = settings or get_settings()
     if not settings.warehouse_encryption_key:
         raise ValueError("WAREHOUSE_ENCRYPTION_KEY manquante : les auteurs ne peuvent pas être "
                          "chiffrés (cf. .env.example)")
-    _verifie_staging(conn, run_id)
+    _verifie_lot_staging(conn, run_id)
     rapport = lit_rapport(run_id, settings)
+    _verifie_staging_complet(conn, run_id, sum(rapport["sorties"].values()))
 
     conn.execute(text(UPSERT_LOT), {
         "lot": run_id, "date_collecte": date_collecte(run_id),
