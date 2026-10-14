@@ -65,7 +65,8 @@ prepare_lot ──► extract_factcheck ────┐
   extractions en parallèle → `transform` (`trigger_rule="all_done"`, au moins
   `MIN_SOURCES_EXTRAITES` sources) → `load_staging` → `merge_publications` ; un appel par tâche à
   `checkit/orchestration.py`, seul le `run_id` passe par XCom ; `@daily`, `catchup=False`,
-  `max_active_runs=1`, 2 nouvelles tentatives, `execution_timeout` ; chaque fin de tâche
+  `max_active_runs=1`, 2 nouvelles tentatives, `execution_timeout` (10 min, 45 min pour les
+  extractions : Global Voices a pris 19 min 28 s au 1er run, à cause du Crawl-delay) ; chaque fin de tâche
   enregistrée dans `metriques_taches` (callbacks `checkit/load/metrics.py`). `compute_kpis`
   reporté à l'étape 5 (tableau de bord). Image Airflow reconstruite (`protego` manquant)
 - [ ] Exécution complète en local + captures UI (graphe, Gantt, logs d'une tâche, historique de runs)

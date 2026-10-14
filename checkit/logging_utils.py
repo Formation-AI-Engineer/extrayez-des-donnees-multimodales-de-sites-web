@@ -19,9 +19,13 @@ def setup_logging(log_file: Path | None = PROJECT_ROOT / "logs" / "checkit.log")
     logger.setLevel(get_settings().log_level.upper())
     formatter = logging.Formatter(LOG_FORMAT)
 
-    console = logging.StreamHandler()
-    console.setFormatter(formatter)
-    logger.addHandler(console)
+    # Sous Airflow (ou tout programme qui a déjà configuré `logging`), les messages remontent au
+    # logger racine : une console en plus les doublerait, et Airflow classe la sortie d'erreur
+    # en ERROR. La console ne sert donc qu'en ligne de commande.
+    if not logging.getLogger().handlers:
+        console = logging.StreamHandler()
+        console.setFormatter(formatter)
+        logger.addHandler(console)
 
     if log_file is not None:
         log_file.parent.mkdir(parents=True, exist_ok=True)

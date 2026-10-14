@@ -58,7 +58,8 @@ with DAG(
             task_id=f"extract_{source}",
             python_callable=extrait,
             op_kwargs={"source": source, "run_id": RUN_ID},
-            execution_timeout=timedelta(minutes=20),  # délais de politesse (Crawl-delay)
+            # délais de politesse (Crawl-delay) : Global Voices ≈ 20 min pour 100 articles
+            execution_timeout=timedelta(minutes=45),
         )
         for source in EXTRACTORS
     ]
