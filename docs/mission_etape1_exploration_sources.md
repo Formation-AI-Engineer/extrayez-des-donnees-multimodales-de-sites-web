@@ -126,4 +126,4 @@ Conséquence pour le schéma de données (L4) : champs `licence`, `auteur`, `att
 - [x] Ajuster le périmètre : sources fermées exclues, ajout de Global Voices (CC BY)
 - [x] Mesurer sur échantillon : % d'entrées avec image, % d'images accessibles, langues, présence de labels
 - [ ] Lire le survey *Multimodal Fake News Detection* (typologie, datasets de référence)
-- [~] Rédiger **L1** : brouillon `docs/rapport_exploration_sources.md` (06/10/2026) — reste : relecture, export PDF `Camara_Lamine_1_rapport_exploration_102026.pdf`
+- [x] Rédiger **L1** : `docs/rapport_exploration_sources.md` (06/10/2026, mis à jour le 15/10 avec le bilan de la mise en œuvre) — reste : export PDF `Camara_Lamine_1_rapport_exploration_102026.pdf`

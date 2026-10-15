@@ -2,7 +2,8 @@
 
 **Projet** : CheckIt.AI — pipeline ETL de données texte + image pour entraîner un détecteur de fake news
 **Livrable** : L1 — rapport d'exploration de sources
-**Auteur** : Lamine Camara — **Date** : 06/10/2026
+**Auteur** : Lamine Camara — **Date** : 06/10/2026, mis à jour le 15/10/2026 (§ 8 : bilan de la
+mise en œuvre)
 **Annexe technique** : `notebooks/01_exploration_sources.ipynb` (tous les chiffres de ce rapport en
 sont issus ; mesures du 06/10/2026 sur échantillon)
 
@@ -50,7 +51,8 @@ sources capables d'alimenter ce modèle **de façon automatisée et durable** :
 4. **Qualification** de chaque source selon une grille commune (§ 3), puis **choix du périmètre** (§ 5).
 
 Le robot de collecte s'identifie (`CheckItAI-DataBot/0.1 (projet de formation; contact: …)`),
-respecte un délai d'une seconde entre deux requêtes vers un même site et transmet les clés d'API
+respecte un délai d'une seconde entre deux requêtes vers un même site (ou le `Crawl-delay` du
+`robots.txt` s'il est plus long : 10 s chez Global Voices) et transmet les clés d'API
 dans un **en-tête HTTP** (jamais dans l'URL, qui apparaît dans les messages d'erreur).
 
 ---
@@ -215,6 +217,10 @@ conditions d'utilisation :
 Une publication **sans image exploitable** est conservée dans les données brutes mais signalée ; le
 dataset final distingue les entrées **multimodales complètes** des entrées **texte seul**.
 
+Noms proposés lors de l'exploration ; les noms définitifs (en français : `titre`, `contenu`,
+`date_publication`, `image_statut`…) et les entités sont décrits dans le modèle conceptuel (L4,
+`docs/modele_conceptuel_donnees.md`).
+
 ### Format de sortie
 
 | Étape | Format | Emplacement |
@@ -233,10 +239,12 @@ dataset final distingue les entrées **multimodales complètes** des entrées **
    en ont. Un modèle pourrait apprendre un raccourci (« image présente = vrai ») au lieu de la
    véracité. Pistes : entraîner la partie image uniquement sur des paires de même provenance,
    récupérer les images au moment de l'entraînement à partir des URL, ou ajouter une source
-   d'exemples faux sous licence ouverte. Le choix sera arrêté avant l'étape 3.
+   d'exemples faux sous licence ouverte. **Choix retenu à l'étape 3** : aucun label par proxy par
+   défaut (`LABEL_PROXY_VRAI_SOURCES` vide) et deux indicateurs, `a_label` et `a_image`, pour
+   constituer des jeux d'entraînement sans ce biais (voir § 8).
 2. **« Vrai par proxy »** : un article de média n'a pas été vérifié ; il est *probablement* exact,
    pas *certifié*. Ce label est plus faible que ceux des fact-checkers et doit être distingué dans
-   les données (`rated_by` vide).
+   les données : `label_origine = proxy` (contre `fact_check`), proxy désactivé par défaut.
 3. **Labels en texte libre** (~90 formulations) : la normalisation (étape 3) introduit des choix
    (« Trompeur » = faux ? « Manque de contexte » = ?) à documenter.
 4. **Association texte-image** : l'image d'une page de vérification illustre l'**article du
@@ -250,6 +258,33 @@ dataset final distingue les entrées **multimodales complètes** des entrées **
    le quota gratuit ; peu d'images libres chez Global Voices (~1 sur 4).
 
 ---
+
+## 8. Bilan de la mise en œuvre (07–15/10/2026)
+
+Le périmètre retenu a été automatisé tel quel (DAG Airflow quotidien, étapes 2 à 5). Sur 4 lots
+chargés, l'entrepôt compte **659 publications** :
+
+| Source | Publications | Labellisées | Images |
+|--------|--------------|-------------|--------|
+| Google Fact Check | 142 | 136 | aucune (pages des fact-checkers non ouvertes) |
+| Global Voices | 117 | 0 | **32 stockées** (licence libre) ; 85 seulement décrites (licence non libre : pas téléchargées) |
+| NewsData.io | 400 | 0 | 351 contrôlées (accessibilité, format, dimensions), dont 305 valides ; non conservées |
+
+Ce que l'exploitation a confirmé :
+
+- **Droits** : aucune page d'éditeur ouverte ; seules les images Global Voices sous licence libre
+  sont stockées, avec auteur et licence.
+- **Labels** : 136 publications labellisées, toutes par des fact-checkers — faux 92, trompeur 28,
+  vrai 13, non vérifiable 3. Le déséquilibre prévu (§ 3.3) se vérifie : « vrai » ≈ 10 %.
+- **Risque n° 1 (§ 7)** confirmé : aucune publication n'est à la fois labellisée et illustrée.
+  Le jeu de données est complet pour l'ETL, mais l'apprentissage multimodal demandera une source
+  d'exemples labellisés avec image (ou la récupération des images au moment de l'entraînement).
+- **Dépendance aux services externes** : Global Voices impose ≈ 20 min par lot (`Crawl-delay` de
+  10 s), soit l'essentiel de la durée d'un run (19 à 24 min) ; NewsData a consommé 10 crédits sur
+  200 lors du run mesuré du 15/10 ; une source en panne n'arrête pas le lot (échec contrôlé du
+  14/10 : les deux autres sources ont été chargées).
+- **Qualité des images** : 49 à 62 % des images proposées sont exploitables par lot (rejets :
+  format, taille, visuels génériques).
 
 ## Références
 
