@@ -69,20 +69,76 @@ docker compose up -d --build
 
 ## Utilisation
 
-```bash
-uv run pytest                               # tests
-uv run ruff check .                         # lint
-docker compose ps                           # état des services
-docker compose exec airflow-scheduler airflow dags list
-docker compose down                         # arrêt (-v pour effacer les bases)
+Commandes à lancer depuis la racine du projet.
 
+### Adresses de consultation
+
+| Service | Adresse | Accès |
+|---------|---------|-------|
+| Interface Airflow (DAGs, runs, logs) | http://localhost:8081 | `_AIRFLOW_WWW_USER_USERNAME` / `_AIRFLOW_WWW_USER_PASSWORD` du `.env` |
+| Tableau de bord KPI (Streamlit) | http://localhost:8501 | sans identifiant (lecture seule sur l'entrepôt) |
+| Entrepôt PostgreSQL | `localhost:5433`, base `checkit` | client SQL ou `psql` (cf. *Bases de données*) — **pas un navigateur** |
+
+### Démarrer et arrêter
+
+**Airflow + bases de données** (Docker) :
+
+```bash
+docker compose up -d                        # démarrer (Airflow, base d'Airflow, entrepôt)
+docker compose ps                           # état : attendre « healthy » (1 à 3 min sous WSL)
+docker compose stop                         # arrêter sans rien supprimer
+docker compose down                         # arrêter et supprimer les conteneurs (données conservées)
+docker compose down -v                      # ⚠️ supprime aussi les données des deux bases
+docker compose up -d --build                # après l'ajout d'une dépendance Python (image Airflow)
+docker compose logs -f airflow-scheduler    # suivre les logs du scheduler (Ctrl+C pour quitter)
+```
+
+Les conteneurs redémarrent seuls à l'ouverture de WSL / de Docker (`restart: always`), sauf
+s'ils ont été arrêtés par `stop` ou `down`.
+
+**Tableau de bord** (en local, hors Docker ; nécessite l'entrepôt démarré) :
+
+```bash
+uv run streamlit run dashboard/app.py       # http://localhost:8501 — Ctrl+C pour arrêter
+uv run streamlit run dashboard/app.py --server.port 8502   # si le port 8501 est déjà pris
+```
+
+**DAG `checkit_multimodal_etl`** (exécution quotidienne ; aussi faisable depuis l'interface :
+bouton *Déclencher*, interrupteur pause / reprise) :
+
+```bash
+docker compose exec airflow-scheduler airflow dags trigger checkit_multimodal_etl   # run manuel
+docker compose exec airflow-scheduler airflow dags pause checkit_multimodal_etl     # suspendre
+docker compose exec airflow-scheduler airflow dags unpause checkit_multimodal_etl   # reprendre
+docker compose exec airflow-scheduler airflow dags list
+```
+
+Ordre conseillé (séance de travail, démo) : `docker compose up -d` → `docker compose ps` →
+`uv run streamlit run dashboard/app.py` → en fin de journée, `docker compose stop` pour libérer
+la mémoire.
+
+### Pipeline sans Airflow
+
+```bash
 uv run python -m checkit.extract            # extraction des 3 sources → data/raw/
 uv run python -m checkit.transform          # transformation du dernier lot → data/processed/
 uv run python -m checkit.transform --run-id 20261007T155606Z   # rejouer un lot donné
 uv run python -m checkit.load               # chargement du dernier lot dans l'entrepôt (idempotent)
+```
 
-docker compose exec airflow-scheduler airflow dags unpause checkit_multimodal_etl
-docker compose exec airflow-scheduler airflow dags trigger checkit_multimodal_etl   # run manuel
+### Tests et qualité
+
+```bash
+uv run pytest                               # tests (ceux sur l'entrepôt sont ignorés s'il est arrêté)
+uv run ruff check .                         # lint
+```
+
+### Test d'échec contrôlé (étape 4)
+
+```bash
+docker compose -f docker-compose.yml -f docker/echec_controle.yml up -d airflow-scheduler   # clé Google invalide
+docker compose exec airflow-scheduler airflow dags trigger checkit_multimodal_etl
+docker compose up -d airflow-scheduler      # retour à la normale (clé du .env)
 ```
 
 ### Bases de données
@@ -126,8 +182,6 @@ SELECT task_id, state, try_number, start_date FROM task_instance ORDER BY start_
 La colonne `auteur_chiffre` reste illisible sans la clé `WAREHOUSE_ENCRYPTION_KEY` (données
 personnelles chiffrées) et le rôle lecture seule n'a pas accès aux tables de transit `stg_*` :
 c'est voulu.
-
-*(Les commandes du tableau de bord seront ajoutées à l'étape 5.)*
 
 ## Livrables
 

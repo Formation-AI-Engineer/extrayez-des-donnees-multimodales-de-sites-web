@@ -56,5 +56,8 @@ monitoring** pour suivre le pipeline en production.
   nouvelle tentative ; KPI → `kpi_lots`, alertes → `alertes` ; **échoue en cas d'alerte critique**
   (source manquante, tâche en échec, données inexploitables, lot non chargé) → run en échec.
   Historique recalculé pour les 3 lots : le lot de l'échec contrôlé lève 2 alertes critiques
-- [ ] `dashboard/app.py` (Streamlit + Plotly)
+- [x] `dashboard/app.py` (Streamlit + Plotly), rôle `checkit_reader` : verdict du lot (icône +
+  libellé), 5 chiffres-clés, alertes en phrases, évolution par lot, sources, verdicts, durées par
+  étape, fraîcheur, coût (requêtes, quota NewsData, volumes), exemples texte + image, définitions.
+  Une couleur fixe par source (palette validée daltonisme). Captures : `docs/captures/etape5/`
 - [ ] Plan de monitoring `docs/plan_monitoring.md` → PDF
