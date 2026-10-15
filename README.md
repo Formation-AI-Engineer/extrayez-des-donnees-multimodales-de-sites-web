@@ -2,24 +2,27 @@
 
 Projet 12 du parcours **AI Engineer** (OpenClassrooms) — *« Extrayez des données multimodales de sites web »*.
 
-Un pipeline **automatisé et reproductible** collecte des publications (articles, posts, fact-checks)
-associant **texte + image** depuis plusieurs sources (APIs, flux RSS, datasets), les **nettoie et
-normalise**, puis les **charge dans une base PostgreSQL sécurisée**. Le flux ETL est **orchestré par
+Un pipeline **automatisé et reproductible** collecte des publications (articles, fact-checks)
+associant **texte + image** depuis trois sources (API NewsData.io, Google Fact Check, Global
+Voices), les **nettoie et normalise**, puis les **charge dans une base PostgreSQL sécurisée**. Le flux ETL est **orchestré par
 Apache Airflow** et suivi par un **tableau de bord KPI** (Streamlit). Le dataset produit sert à
 entraîner le détecteur de désinformation de CheckIt.AI.
 
 ## Architecture
 
 ```
- Sources                     Extract                 Transform                    Load
- ───────                     ───────                 ─────────                    ────
- API NewsData.io  ─┐                                                    ┌──► PostgreSQL « checkit »
- Google Fact Check ┼──► checkit/extract ──► data/raw/*.jsonl ──► checkit/transform ──► data/processed/*.parquet
- Flux RSS fact-check┤        (logs, retries,       + data/images/      (nettoyage, validation      │  (rôles etl / reader,
- Datasets (Kaggle/HF)┘        quotas)                                    texte-image, labels)      │   SCRAM, pgcrypto)
-                                                                                                   │
-              Airflow 3 (DAG : extract_* ──► transform ──► load ──► compute_kpis)                  ▼
-                                                                         Tableau de bord KPI Streamlit (lecture seule)
+ Sources                       Extract                  Transform                  Load
+ ───────                       ───────                  ─────────                  ────
+ API NewsData.io (presse) ──┐
+ API Google Fact Check ─────┼──► checkit/extract ──► checkit/transform ──► checkit/load ──► PostgreSQL « checkit »
+ API Global Voices (CC BY) ─┘    data/raw/*.jsonl     data/processed/      staging → fusion   (rôles etl / reader,
+                                 + data/images/       *.parquet            (upsert)            SCRAM, pgcrypto)
+                                 (logs, retries,      (nettoyage, rejets,                            │
+                                  quotas)              labels, images)                               ▼
+                                                                          Tableau de bord KPI Streamlit (lecture seule)
+
+ Airflow 3 (DAG quotidien) : prepare_lot ──► extract_* ×3 ──► transform ──► load_staging
+                             ──► merge_publications ──► controle_qualite (KPI, alertes)
 ```
 
 Le paquet `checkit/` ne dépend pas d'Airflow : les DAGs appellent ses fonctions via des

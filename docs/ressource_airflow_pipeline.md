@@ -51,4 +51,9 @@ créée dans l'UI (*Admin → Connections*), planification quotidienne (`schedul
   (→ `max_active_runs=1` ou staging par `run_id`).
 
 ## Notes personnelles
-- [ ] Tutoriel suivi / transposé dans l'environnement du projet (date, difficultés) :
+- [x] Tutoriel transposé dans le projet (étape 4, 14/10/2026) : chargement en table de transit
+  puis fusion par upsert (`INSERT … ON CONFLICT`), PostgreSQL via `docker compose`. Écarts
+  assumés : Airflow 3.3 (imports `airflow.sdk`), `PythonOperator` au lieu de `@task`, entrepôt
+  séparé de la base d'Airflow, exceptions remontées (pas avalées), staging vidé au lieu de
+  `DROP TABLE`. Difficultés : image Airflow à reconstruire après chaque dépendance,
+  `airflow tasks clear` sans effet (relances par l'API REST).

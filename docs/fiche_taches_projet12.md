@@ -34,25 +34,25 @@ plus une **étape 0** de préparation d'environnement.
 | Structure de dossiers + `.gitignore` + `README.md` + paquet `checkit` (config, logging) | 0 | [x] |
 | DAG `checkit_smoke_test` exécuté avec succès (import `checkit` + droits des 2 rôles) | 0 | [x] |
 | Premier commit + dépôt GitHub | 0 | [x] |
-| Notes sur la ressource Airflow (tutoriel suivi / transposé Airflow 3) | R | [ ] |
+| Notes sur la ressource Airflow (tutoriel transposé Airflow 3 : staging → fusion, upsert) | R | [x] |
 | Inventaire ≥ 3 sources (idéalement 5+) : modalités, format, langue, labels, droits (CGU vérifiées), méthode d'extraction | 1 | [x] |
 | Tests de faisabilité (appel API / RSS / HTML réels, présence d'images exploitables) — `notebooks/01_exploration_sources.ipynb` | 1 | [x] |
 | Définition des champs indispensables par publication + format de sortie | 1 | [x] |
-| **L1** — Rapport d'exploration des sources (`docs/rapport_exploration_sources.md`) | 1 | [~] |
-| Extracteurs par source (connexion → parsing → nettoyage minimal → sauvegarde brute JSONL) | 2 | [ ] |
-| Téléchargement / vérification des images (format, accessibilité) | 2 | [ ] |
-| Logs, try/except, retries + backoff, paramètres configurables, respect des quotas | 2 | [ ] |
+| **L1** — Rapport d'exploration des sources (`docs/rapport_exploration_sources.md`) — reste : relecture finale, PDF | 1 | [~] |
+| Extracteurs par source (connexion → parsing → nettoyage minimal → sauvegarde brute JSONL) | 2 | [x] |
+| Téléchargement / vérification des images (format, accessibilité) | 2 | [x] |
+| Logs, try/except, retries + backoff, paramètres configurables, respect des quotas | 2 | [x] |
 | **L2** — Scripts d'extraction automatisée | 2 | [x] |
 | Pipeline lecture → traitement → export (Parquet), journalisé et reproductible | 3 | [x] |
 | Normalisation des labels de véracité (mapping des notations des fact-checkers) | 3 | [x] |
 | **L3** — Pipeline de transformation reproductible | 3 | [x] |
-| **L4** — Schéma de données (modèle conceptuel Mermaid → PDF) | 3 | [~] |
-| Schéma physique PostgreSQL + chargement idempotent (upsert) | 4 | [ ] |
-| **L5** — DAG ETL Airflow + preuves d'exécution (logs, captures UI) | 4 | [ ] |
-| Collecte des métriques d'exécution (table `pipeline_runs` / métriques par tâche) | 5 | [ ] |
-| **L6** — Tableau de bord KPI Streamlit | 5 | [ ] |
-| **L7** — Plan de monitoring (seuils, alertes, fréquences, gestion des erreurs) | 5 | [ ] |
-| Tests unitaires (nettoyage, validation, mapping des labels) + lint ruff | 2–5 | [~] |
+| **L4** — Schéma de données (modèle conceptuel Mermaid ; PDF au packaging) | 3 | [x] |
+| Schéma physique PostgreSQL + chargement idempotent (upsert) | 4 | [x] |
+| **L5** — DAG ETL Airflow + preuves d'exécution (logs, captures UI) | 4 | [x] |
+| Collecte des métriques d'exécution (`metriques_taches`, `kpi_lots`, `alertes` ; tâche `controle_qualite`) | 5 | [x] |
+| **L6** — Tableau de bord KPI Streamlit | 5 | [x] |
+| **L7** — Plan de monitoring (seuils, alertes, fréquences, gestion des erreurs ; PDF au packaging) | 5 | [x] |
+| Tests unitaires et d'intégration (171, entrepôt dans une transaction annulée) + lint ruff | 2–5 | [x] |
 | Zip `Titre_du_projet_nom_prenom` + fichiers `Camara_Lamine_n°_livrable_102026` | Bilan | [ ] |
 | Fiche d'autoévaluation + préparation de la démonstration | Bilan | [ ] |
 
