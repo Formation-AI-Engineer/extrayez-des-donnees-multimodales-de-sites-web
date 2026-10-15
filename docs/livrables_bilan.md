@@ -72,3 +72,56 @@ run dure ≈ 20 min : à ne lancer que si le temps le permet, et à annuler ensu
 3. Difficultés rencontrées (→ `points_mentor.md`).
 4. Points forts.
 5. Actions à mener : cours à revoir, éléments à approfondir, points de vigilance.
+
+### 3. Difficultés rencontrées
+Détail et décisions : [`points_mentor.md`](points_mentor.md).
+
+| Difficulté | Comment elle a été traitée |
+|------------|----------------------------|
+| **Droits d'usage** : la plupart des éditeurs et fact-checkers (AFP, franceinfo, Snopes, PolitiFact, Le Monde, France 24) s'opposent à la fouille de données | Périmètre réduit à 3 API officielles ; images conservées seulement sous licence libre ; verdicts des sites fermés récupérés via Google |
+| **Aucun exemple à la fois labellisé et illustré** : les labels viennent de Google Fact Check (sans image), les images de Global Voices / NewsData (sans label) | Risque documenté (L1 § 7 et § 8), indicateurs `a_label` / `a_image`, proxy « vrai » prévu mais désactivé |
+| **Labels en texte libre** (~90 formulations) et classes déséquilibrées (≈ 10 % de « vrai ») | Table de correspondance documentée ; KPI d'équilibre des classes en avertissement |
+| **Machine limitée** (WSL2, 8 Go de RAM, disque lent) | `LocalExecutor`, healthchecks allongés, tableau de bord hors Docker, `docker compose stop` en fin de séance |
+| **Airflow 3.3** : documentation et tutoriels écrits pour 2.x ; image à reconstruire après chaque dépendance ; `airflow tasks clear` sans effet | Imports `airflow.sdk`, reconstruction documentée, relances par l'API REST |
+| **Durée des runs** (≈ 20 min imposées par le Crawl-delay de Global Voices) | Délai maximal des extractions porté à 45 min ; durée suivie par un KPI |
+| **Incidents réels** : image AVIF qui violait une contrainte de la base (15/10), fausses alertes du contrôle qualité | Contrainte corrigée par migration, contrôle exclu de sa propre évaluation, écart minimal sur les durées ; retour d'expérience dans le plan de monitoring |
+
+### 4. Points forts
+- **Pipeline complet et automatisé** : 3 sources → transformation → entrepôt → contrôle qualité,
+  planifié chaque jour par Airflow ; 4 lots et 659 publications chargés du 07 au 15/10.
+- **Robustesse démontrée** : une source en panne n'arrête pas le lot (échec contrôlé du 14/10),
+  nouvelles tentatives, délais maximaux, chargement idempotent (lot rejoué → 0 modification),
+  transformation reproductible à l'octet près.
+- **Qualité mesurée** : KPI en 4 familles (précision, rapidité, fiabilité, coût), seuils calibrés
+  sur les runs réels, run en échec en cas d'alerte critique ; tableau de bord en lecture seule.
+- **Sécurité et conformité** : rôles séparés (écriture / lecture seule), SCRAM, port limité à
+  `127.0.0.1`, auteurs chiffrés (`pgcrypto`), staging fermé au lecteur, secrets hors dépôt ;
+  CGU et `robots.txt` vérifiés pour chaque source, Crawl-delay respecté.
+- **Code maintenable** : paquet `checkit` indépendant d'Airflow, 171 tests (dont intégration sur
+  l'entrepôt dans une transaction annulée), ruff ; documentation par étape, livrables reconstruits
+  par script.
+- **Honnêteté sur les limites** : ce qui n'existe pas (notifications, mesure CPU / mémoire) est
+  présenté comme évolution, pas comme fait.
+
+### 5. Actions à mener
+**Cours et notions à revoir**
+- Airflow 3 : notifiers et callbacks (`on_failure_callback`), *assets* et planification par
+  données, API REST.
+- Monitoring d'un pipeline en production : Prometheus / Grafana, alerting, SLA.
+- Constitution d'un jeu d'entraînement multimodal : biais de modalité, rééquilibrage des classes,
+  séparation entraînement / test sans fuite.
+
+**Éléments à approfondir**
+- Notifications actives (e-mail ou Slack) sur alerte critique.
+- Collecte incrémentale (62 % de publications déjà connues le 15/10).
+- Source d'exemples **labellisés avec image** sous licence compatible, pour rendre le jeu
+  réellement multimodal.
+- Mesure des ressources (CPU, mémoire) à chaque run ; purge automatique des journaux.
+- TLS entre conteneurs et rotation des mots de passe.
+
+**Points de vigilance**
+- Droits d'usage : revérifier CGU et quotas chaque mois (une source peut changer ses conditions).
+- Seuils d'alerte au bord des valeurs observées (images, classes) : à recalibrer après un mois.
+- Clé `WAREHOUSE_ENCRYPTION_KEY` : à sauvegarder hors de la machine (sans elle, les auteurs sont
+  illisibles).
+- Questions encore ouvertes : [`points_mentor.md` § 6](points_mentor.md#6-questions-ouvertes).
