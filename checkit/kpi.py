@@ -21,9 +21,32 @@ from sqlalchemy import Connection, text
 
 from checkit.config import Settings, get_settings
 
+# Libellés lisibles par un non-spécialiste (alertes, tableau de bord)
+NOMS_SOURCES = {"factcheck": "Google Fact Check", "globalvoices": "Global Voices",
+                "newsdata": "NewsData.io"}
+NOMS_TACHES = {
+    "prepare_lot": "Préparation du lot",
+    "extract_factcheck": "Extraction Google Fact Check",
+    "extract_newsdata": "Extraction NewsData.io",
+    "extract_globalvoices": "Extraction Global Voices",
+    "transform": "Nettoyage et contrôle",
+    "load_staging": "Chargement (transit)",
+    "merge_publications": "Chargement (tables finales)",
+    "controle_qualite": "Contrôle qualité",
+}
+
+
+def nom_source(source: str) -> str:
+    return NOMS_SOURCES.get(source, source)
+
+
+def nom_tache(task_id: str) -> str:
+    return NOMS_TACHES.get(task_id, task_id)
+
+
 LOT = """
 SELECT lot_id, date_collecte, nb_entrees, nb_rejets, nb_publications, rapport,
-       (SELECT count(*) FROM sources) AS sources_attendues,
+       (SELECT array_agg(source_id ORDER BY source_id) FROM sources) AS sources_attendues,
        (SELECT count(*) FROM publications p WHERE p.lot_id = l.lot_id) AS nouvelles_publications
 FROM lots_extraction l WHERE lot_id = :lot
 """
@@ -38,6 +61,7 @@ SELECT task_id,
        (array_agg(fin ORDER BY fin))[1] AS fin,
        (array_agg(extract(epoch FROM fin - debut)::float ORDER BY fin))[1] AS duree_s
 FROM metriques_taches WHERE lot_id = :lot
+  AND task_id <> 'controle_qualite'  -- le contrôle évalue le pipeline, pas lui-même
 GROUP BY task_id
 """
 
@@ -101,9 +125,10 @@ def kpis_lot(conn: Connection, lot_id: str, settings: Settings | None = None) ->
         "lot_id": lot_id,
         "date_collecte": lot["date_collecte"].isoformat(),
         # précision
-        "sources_attendues": lot["sources_attendues"],
+        "sources_attendues": len(lot["sources_attendues"]),
         "sources_extraites": len(sources),
         "sources": sources,
+        "sources_manquantes": sorted(set(lot["sources_attendues"]) - set(sources)),
         "entrees": lot["nb_entrees"],
         "publications": lot["nb_publications"],
         "nouvelles_publications": lot["nouvelles_publications"],
@@ -158,11 +183,12 @@ def evalue_alertes(kpis: dict, medianes: dict[str, tuple[float, int]],
         alertes.append(alerte(
             "sources_extraites", kpis["sources_extraites"], kpis["sources_attendues"], "critique",
             f"Lot incomplet : {kpis['sources_extraites']} source(s) sur "
-            f"{kpis['sources_attendues']} ({', '.join(kpis['sources'])})"))
+            f"{kpis['sources_attendues']}, il manque "
+            f"{', '.join(map(nom_source, kpis['sources_manquantes']))}"))
     if kpis["taches_en_echec"]:
         alertes.append(alerte(
             "taches_en_echec", len(kpis["taches_en_echec"]), 0, "critique",
-            f"Tâche(s) en échec : {', '.join(kpis['taches_en_echec'])}"))
+            f"Étape(s) en échec : {', '.join(map(nom_tache, kpis['taches_en_echec']))}"))
     if kpis["taux_valides"] is not None and kpis["taux_valides"] < s.kpi_taux_valides_min:
         alertes.append(alerte(
             "taux_valides", kpis["taux_valides"], s.kpi_taux_valides_min, "critique",
@@ -186,12 +212,13 @@ def evalue_alertes(kpis: dict, medianes: dict[str, tuple[float, int]],
             "des exemples labellisés"))
     for task_id, duree in kpis["durees_taches_s"].items():
         mediane, n = medianes.get(task_id, (None, 0))
-        if n >= 3 and mediane and duree > s.kpi_duree_facteur_max * mediane:
+        if (n >= 3 and mediane and duree > s.kpi_duree_facteur_max * mediane
+                and duree - mediane > s.kpi_duree_ecart_min_s):  # pas pour 0 s → 2 s
             alertes.append(alerte(
                 f"duree:{task_id}", duree, round(s.kpi_duree_facteur_max * mediane, 1),
                 "avertissement",
-                f"{task_id} a duré {duree:.0f} s, plus de {s.kpi_duree_facteur_max:g} fois "
-                f"sa durée habituelle ({mediane:.0f} s)"))
+                f"{nom_tache(task_id)} a duré {duree:.0f} s, plus de "
+                f"{s.kpi_duree_facteur_max:g} fois sa durée habituelle ({mediane:.0f} s)"))
     credits = kpis["credits_newsdata_jour"]
     if credits and credits > s.kpi_quota_newsdata_max * s.newsdata_credits_jour:
         alertes.append(alerte(

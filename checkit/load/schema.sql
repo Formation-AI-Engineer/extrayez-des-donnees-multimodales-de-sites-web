@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS images (
     url            text NOT NULL,
     fichier        text,                              -- chemin relatif à data/
     sha256         char(64),
-    format         text CHECK (format IN ('JPEG', 'PNG', 'WEBP')),
+    format         text,                              -- format réel, même s'il est refusé
     largeur        integer CHECK (largeur > 0),
     hauteur        integer CHECK (hauteur > 0),
     licence        text,
@@ -77,8 +77,21 @@ CREATE TABLE IF NOT EXISTS images (
     valide         boolean NOT NULL,
     motif_rejet    text,
     CHECK (valide = (motif_rejet IS NULL)),
+    CONSTRAINT images_format_valide CHECK (NOT valide OR format IN ('JPEG', 'PNG', 'WEBP')),
     CHECK (fichier IS NULL OR statut = 'stockee')
 );
+
+-- Migration (15/10/2026) : le format n'était accepté que JPEG / PNG / WEBP pour toute image, ce qui
+-- rejetait le chargement d'une image refusée pour son format (AVIF) ; il n'est imposé qu'aux
+-- images valides
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'images_format_check') THEN
+        ALTER TABLE images DROP CONSTRAINT images_format_check;
+        ALTER TABLE images ADD CONSTRAINT images_format_valide
+            CHECK (NOT valide OR format IN ('JPEG', 'PNG', 'WEBP'));
+    END IF;
+END $$;
 
 -- VERIFICATEUR : organisation de fact-checking
 CREATE TABLE IF NOT EXISTS verificateurs (

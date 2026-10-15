@@ -23,7 +23,8 @@ LOT = "20991231T100000Z"
 def kpis(**values) -> dict:
     """KPI d'un lot sans problème, modifiables par argument."""
     return {"sources_attendues": 3, "sources_extraites": 3,
-            "sources": ["factcheck", "globalvoices", "newsdata"], "taches_en_echec": [],
+            "sources": ["factcheck", "globalvoices", "newsdata"], "sources_manquantes": [],
+            "taches_en_echec": [],
             "taux_valides": 0.95, "taux_doublons": 0.02, "taux_images_valides": 0.6,
             "part_classe_minoritaire": 0.3, "durees_taches_s": {"transform": 2.0},
             "credits_newsdata_jour": 20} | values
@@ -39,10 +40,12 @@ def test_no_alert_for_a_healthy_lot(settings):
 
 def test_missing_source_and_failed_task_are_critical(settings):
     alertes = evalue_alertes(kpis(sources_extraites=2, sources=["globalvoices", "newsdata"],
+                                  sources_manquantes=["factcheck"],
                                   taches_en_echec=["extract_factcheck"]), {}, settings)
 
     assert gravites(alertes) == {"sources_extraites": "critique", "taches_en_echec": "critique"}
-    assert "2 source(s) sur 3" in alertes[0]["message"]
+    assert alertes[0]["message"] == "Lot incomplet : 2 source(s) sur 3, il manque Google Fact Check"
+    assert alertes[1]["message"] == "Étape(s) en échec : Extraction Google Fact Check"
 
 
 def test_quality_thresholds(settings):
@@ -54,12 +57,15 @@ def test_quality_thresholds(settings):
         "taux_images_valides": "avertissement", "part_classe_minoritaire": "avertissement"}
 
 
-def test_slow_task_needs_enough_history(settings):
-    slow = kpis(durees_taches_s={"transform": 10.0})
+def test_slow_task_needs_enough_history_and_a_real_gap(settings):
+    slow = kpis(durees_taches_s={"transform": 300.0})
 
-    assert evalue_alertes(slow, {"transform": (2.0, 2)}, settings) == []  # historique trop court
-    assert gravites(evalue_alertes(slow, {"transform": (2.0, 3)}, settings)) == {
+    assert evalue_alertes(slow, {"transform": (100.0, 2)}, settings) == []  # historique trop court
+    assert gravites(evalue_alertes(slow, {"transform": (100.0, 3)}, settings)) == {
         "duree:transform": "avertissement"}
+    # 0 s → 2 s : « plus de 2 fois » mais insignifiant (bug du 15/10)
+    assert evalue_alertes(kpis(durees_taches_s={"transform": 2.0}), {"transform": (0.4, 5)},
+                          settings) == []
 
 
 def test_newsdata_quota(settings):
@@ -112,6 +118,7 @@ def test_kpis_lot_from_warehouse(warehouse):
         "requetes_http": 12, "requetes_par_domaine": {"newsdata.io": 10, "img.fr": 2}})
     metrique(conn, "merge_publications", t(3), t(3, 30), statut="echec")
     metrique(conn, "merge_publications", t(50), t(50, 1))  # relance réussie, bien plus tard
+    metrique(conn, "controle_qualite", t(4), t(4, 1), statut="echec")  # ne se juge pas lui-même
 
     k = kpis_lot(conn, LOT, settings)
 

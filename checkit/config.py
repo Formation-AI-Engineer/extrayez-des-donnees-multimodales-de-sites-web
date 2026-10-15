@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     kpi_taux_images_valides_min: float = 0.50  # images valides / images proposées
     kpi_part_classe_min: float = 0.10  # classe minoritaire de la cible binaire
     kpi_duree_facteur_max: float = 2.0  # durée d'une tâche / sa médiane historique
+    kpi_duree_ecart_min_s: float = 60  # … et au moins 60 s de plus (tâches courtes)
     kpi_quota_newsdata_max: float = 0.80  # crédits NewsData consommés dans la journée / quota
     newsdata_credits_jour: int = 200  # quota de l'offre gratuite NewsData.io
 

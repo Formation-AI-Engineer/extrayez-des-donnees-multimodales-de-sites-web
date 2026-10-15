@@ -186,3 +186,19 @@ def test_merge_refuses_empty_staging(warehouse):
     with pytest.raises(ValueError, match="relancer load_staging"):
         fusionne(conn, RUN, settings)
     assert count(conn, "rejets", f"lot_id = '{RUN}'") == 1
+
+
+def test_rejected_image_keeps_its_real_format(warehouse):
+    """Une image refusée pour son format (ex. AVIF) se charge avec ce format (bug du 15/10)."""
+    conn, settings = warehouse
+    df = pd.DataFrame([publication(
+        "d" * 16, image_statut="controlee", image_url="https://site.fr/d.avif",
+        image_format="AVIF", image_largeur=600, image_hauteur=400, image_valide=False,
+        image_rejet="format non autorisé : AVIF")], columns=list(COLUMNS))
+    rapport = {"run_id": RUN, "entrees": {"newsdata": 1}, "rejets": {}, "sorties": {"newsdata": 1}}
+    exporte(df, pd.DataFrame(), rapport, RUN, settings)
+    charge_staging(conn, RUN, settings)
+
+    assert fusionne(conn, RUN, settings)["images"] == 1
+    assert conn.execute(text("SELECT format, valide FROM images WHERE publication_id = :p"),
+                        {"p": "d" * 16}).one() == ("AVIF", False)
