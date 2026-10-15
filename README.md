@@ -136,6 +136,15 @@ uv run pytest                               # tests (ceux sur l'entrepôt sont i
 uv run ruff check .                         # lint
 ```
 
+### Export PDF des livrables Markdown (L1, L4, L7)
+
+```bash
+uv run --with mistune python scripts/export_pdf.py   # → livrables/Camara_Lamine_<n>_…_102026.pdf
+```
+
+Chrome (ou Edge) en mode headless, celui de Windows sous WSL ; connexion internet nécessaire pour
+dessiner les diagrammes Mermaid.
+
 ### Test d'échec contrôlé (étape 4)
 
 ```bash
