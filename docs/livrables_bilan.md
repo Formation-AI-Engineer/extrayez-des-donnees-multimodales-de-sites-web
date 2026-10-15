@@ -31,11 +31,40 @@ Zip **`Titre_du_projet_nom_prenom`** ; chaque livrable nommé
 - [ ] Vérifier avec le mentor : livrables multi-fichiers (paquet `checkit`) → dossier zippé accepté ?
 
 ## Démonstration (préparation)
-1. `docker compose up -d` → UI Airflow : DAG, graphe, déclenchement manuel.
-2. Suivre un run : logs d'une extraction (quotas, retries), transformation (rejets motivés), chargement.
-3. Requête SQL (rôle lecture) : publications + image + verdict.
-4. Tableau de bord : KPI du run, comparaison des sources, échantillon texte + image.
-5. Montrer un échec contrôlé et la réaction du pipeline (retry, isolement, alerte).
+
+Objectif : montrer que le pipeline **répond au besoin de CheckIt.AI** (données texte + image
+labellisées, collectées automatiquement, contrôlées, stockées en sécurité) — environ **15 min**.
+Un run complet dure 19 à 24 min (Crawl-delay de Global Voices) : il ne peut pas se terminer pendant
+la démo, on le **lance au début** et on s'appuie sur les runs déjà exécutés.
+
+### Avant la séance (30 min avant)
+- [ ] `docker compose up -d` puis `docker compose ps` : tous les services `healthy`.
+- [ ] `uv run streamlit run dashboard/app.py` → http://localhost:8501.
+- [ ] Onglets ouverts : Airflow (http://localhost:8081, connecté), tableau de bord, terminal à la
+  racine du projet, `docs/plan_monitoring.md`.
+- [ ] Quota NewsData : un run de plus ≈ 10 crédits sur 200 (pas de risque).
+- [ ] Plan B si Docker ne démarre pas : captures `docs/captures/etape4/` et `etape5/`, PDF de
+  `livrables/`.
+
+### Déroulé
+| Temps | Partie | À montrer | Message |
+|-------|--------|-----------|---------|
+| 1 min | Contexte | Schéma d'architecture du README | 3 sources par API officielle : labels (Google Fact Check), volume (NewsData), texte + image réutilisables (Global Voices, CC BY) |
+| 3 min | Orchestration | Airflow : graphe du DAG (8 tâches), bouton *Déclencher*, puis la grille des runs | Extractions en parallèle, une source en panne n'arrête pas le lot (`all_done`), 2 nouvelles tentatives, délais maximaux, `controle_qualite` en dernier |
+| 2 min | Journaux | Logs de `extract_globalvoices` (respect du `robots.txt`), `transform` (bilan du lot), `controle_qualite` du 15/10 (2 `WARNING`) | Tout est tracé, par tâche et par essai |
+| 3 min | Entrepôt | `scripts/demo_requetes.sql` (rôle lecture seule) | Lots, rejets motivés (publications, images), texte + image, allégation + verdict normalisé, alertes ; auteur chiffré, tables de transit fermées |
+| 3 min | Tableau de bord | Verdict du dernier lot, évolution des KPI, lot du 14/10 16:28 en rouge, exemples texte + image | Précision, rapidité, fiabilité, coût ; seuils réglables |
+| 2 min | Incidents | Grille Airflow : échec contrôlé du 14/10 (HTTP 400, 3 essais) et incident AVIF du 15/10 (2 essais en échec, correction, relance) | Les problèmes sont détectés, isolés et corrigés ; procédures dans le plan de monitoring |
+| 1 min | Limites | § 9 du plan de monitoring, § 8 de L1 | Pas encore d'exemple à la fois labellisé et illustré ; pas de notification active ; collecte complète à chaque run |
+
+### Commandes utiles pendant la démo
+```bash
+docker compose exec airflow-scheduler airflow dags trigger checkit_multimodal_etl   # lancer un run
+docker compose exec -T warehouse-db sh -c 'PGPASSWORD="$WAREHOUSE_READER_PASSWORD" psql -h localhost -U checkit_reader -d checkit' < scripts/demo_requetes.sql
+```
+Rejouer l'échec contrôlé en direct est possible (`docker/echec_controle.yml`, cf. README) mais le
+run dure ≈ 20 min : à ne lancer que si le temps le permet, et à annuler ensuite
+(`docker compose up -d airflow-scheduler`).
 
 ## Session de bilan (5 étapes)
 1. Démonstration de l'efficacité du pipeline.
