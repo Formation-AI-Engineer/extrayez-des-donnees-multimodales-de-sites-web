@@ -60,4 +60,7 @@ monitoring** pour suivre le pipeline en production.
   libellé), 5 chiffres-clés, alertes en phrases, évolution par lot, sources, verdicts, durées par
   étape, fraîcheur, coût (requêtes, quota NewsData, volumes), exemples texte + image, définitions.
   Une couleur fixe par source (palette validée daltonisme). Captures : `docs/captures/etape5/`
-- [ ] Plan de monitoring `docs/plan_monitoring.md` → PDF
+- [x] Plan de monitoring [`docs/plan_monitoring.md`](plan_monitoring.md) : périmètre, ce qu'on
+  surveille, où, KPI et seuils (calibrés sur les lots du 07 au 15/10), mécanismes automatiques,
+  fréquences (run / jour / semaine / mois), procédures d'incident, retour d'expérience (incidents
+  des 14 et 15/10), limites et évolutions ; export PDF au packaging
