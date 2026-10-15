@@ -110,8 +110,53 @@ session de mentorat. Les **questions ouvertes** sont regroupées en fin de docum
 - `airflow tasks clear` (CLI) n'a rien effacé, sans message ; relance de tâches faite par l'**API
   REST** d'Airflow.
 
-## 5. Questions ouvertes
-- [ ] **Run vert malgré une tâche en échec** (étape 4) : Airflow juge un run sur ses dernières tâches ; quand une source échoue, le run reste « réussi » et l'échec n'est visible que sur la tâche. Acceptable (choix « une source en panne ne bloque pas le pipeline »), ou faut-il une tâche finale de contrôle qui met le run en échec si une source manque ?
+## 5. Étape 5 : KPI, tableau de bord et monitoring (L6, L7)
+
+### 5.1 Résultats (15/10/2026)
+- **Tâche `controle_qualite`** ajoutée en fin de DAG : elle calcule les KPI du lot, les enregistre
+  (`kpi_lots`, `alertes`) et **met le run en échec en cas d'alerte critique** (source manquante,
+  étape en échec, lot absent, moins de 70 % de données exploitables).
+- **Run planifié du 15/10** (après corrections) : vert, 300 publications dont 113 nouvelles,
+  317 requêtes HTTP dont 10 crédits NewsData ; 2 avertissements (images exploitables 49 %, classe
+  minoritaire 8 %). Entrepôt : 659 publications.
+- **Tableau de bord Streamlit** (L6, `dashboard/app.py`) : verdict qualité du dernier lot, alertes,
+  évolution des KPI par lot, rapidité, coût, exemples texte + image ; rôle lecture seule.
+- **Plan de monitoring** (L7, `docs/plan_monitoring.md`) : seuils calibrés sur les lots du 07 au
+  15/10, procédures d'incident, retour d'expérience sur les incidents réels.
+- Preuves : `docs/captures/etape5/`.
+
+### 5.2 Décisions
+- **Une alerte critique met le run en rouge** : répond à la question de l'étape 4 (« run vert
+  malgré une tâche en échec »). Les avertissements, eux, laissent le run vert.
+- **KPI regroupés en 4 familles** (précision, rapidité, fiabilité, coût) ; seuils réglables dans
+  `.env` (`KPI_*`), partis des valeurs proposées puis ajustés sur les runs réels.
+- **Durées mesurées sur la 1ʳᵉ exécution** de chaque tâche (une relance manuelle des heures plus
+  tard fausserait la durée du run) ; le statut est pris sur la dernière (une relance réussie
+  répare l'échec).
+- **Taux de nouveautés en simple suivi** (pas d'alerte) : il baisse naturellement d'un jour à
+  l'autre.
+- **Tableau de bord lancé en local avec `uv`**, hors Docker : plus léger sur une machine à 8 Go ;
+  le passer dans `docker compose` reste possible.
+
+### 5.3 Constats techniques
+- **Incident du 15/10** : une image AVIF, rejetée pour son format, violait la contrainte de format
+  de la table `images` → `merge_publications` en échec, run rouge, alerte « lot absent ». Contrainte
+  corrigée (format imposé aux seules images valides, migration), tâches relancées : run vert. Le
+  contrôle a joué son rôle : l'incident a été vu tout de suite.
+- **Fausses alertes du contrôle** : il comptait son propre échec dans les étapes en échec, et
+  signalait une durée « plus de 2 fois la médiane » pour un passage de 0 à 2 s → contrôle exclu de
+  sa propre évaluation, écart minimal de 60 s exigé.
+- **Seuils au bord des valeurs observées** : images 49–62 % pour un seuil de 50 %, classe
+  minoritaire 8–10 % pour un seuil de 10 % → avertissements presque quotidiens.
+
+## 6. Questions ouvertes
+- [x] **Run vert malgré une tâche en échec** (étape 4) : Airflow juge un run sur ses dernières tâches ; quand une source échoue, le run reste « réussi » et l'échec n'est visible que sur la tâche. Acceptable (choix « une source en panne ne bloque pas le pipeline »), ou faut-il une tâche finale de contrôle qui met le run en échec si une source manque ?
+  → **tâche `controle_qualite` ajoutée** (étape 5) : run en échec si une alerte critique est levée.
+- [ ] **Notifications** : les alertes sont enregistrées et visibles (Airflow, tableau de bord) mais personne n'est prévenu. Faut-il brancher un envoi (e-mail, Slack, callback `on_failure_callback`) pour le projet, ou le décrire comme évolution dans le plan de monitoring suffit-il ?
+- [ ] **Ressources (CPU, mémoire)** non mesurées par le pipeline (seulement `docker stats` à la main) : attendu dans les KPI de rapidité / coût ?
+- [ ] **Avertissements quasi quotidiens** (images 49–62 % pour un seuil de 50 %, classe minoritaire 8–10 % pour 10 %) : baisser les seuils, ou les garder pour signaler un défaut connu du jeu de données ?
+- [ ] **Collecte complète à chaque run** (62 % de publications déjà connues le 15/10) : passer à une collecte incrémentale, ou acceptable vu les volumes ?
+- [ ] **Tableau de bord hors Docker** (lancé avec `uv`) : acceptable, ou faut-il l'ajouter comme service dans `docker compose` ?
 - [ ] **Durée d'extraction de Global Voices** (~20 min pour 100 articles, imposée par son Crawl-delay) : réduire le nombre d'articles par lot, ou accepter cette durée pour un lot quotidien ?
 - [ ] **Aucun exemple à la fois labellisé et illustré** (étape 3) : les 93 labels viennent tous de Google Fact Check (pas d'image stockée), les 121 images valides de Global Voices / NewsData (sans label). Le jeu n'est donc pas encore multimodal pour l'entraînement, et la classe « vrai » ne compte que 9 exemples. Acceptable pour un projet centré ETL, ou faut-il une stratégie (proxy « vrai », URL d'image des fact-checks, autre source labellisée) ?
 - [ ] **Format des livrables L3 / L4** : paquet multi-fichiers accepté pour L3 ? Mermaid dans un `.md` suffit-il pour L4, ou PDF obligatoire ?
