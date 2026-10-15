@@ -53,7 +53,7 @@ plus une **étape 0** de préparation d'environnement.
 | **L6** — Tableau de bord KPI Streamlit | 5 | [x] |
 | **L7** — Plan de monitoring (seuils, alertes, fréquences, gestion des erreurs ; PDF au packaging) | 5 | [x] |
 | Tests unitaires et d'intégration (171, entrepôt dans une transaction annulée) + lint ruff | 2–5 | [x] |
-| Zip `Titre_du_projet_nom_prenom` + fichiers `Camara_Lamine_n°_livrable_102026` | Bilan | [ ] |
+| Zip `Titre_du_projet_nom_prenom` + fichiers `Camara_Lamine_n°_livrable_102026` | Bilan | [x] |
 | Fiche d'autoévaluation + préparation de la démonstration | Bilan | [ ] |
 
 Légende : `[ ]` à faire · `[~]` en cours · `[x]` fait

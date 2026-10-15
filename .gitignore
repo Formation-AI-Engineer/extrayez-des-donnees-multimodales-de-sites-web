@@ -28,6 +28,7 @@ logs/*
 
 # Livrables générés (zip de dépôt OpenClassrooms)
 livrables/*.zip
+livrables/*.py
 
 # Caches
 .cache/

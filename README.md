@@ -136,10 +136,11 @@ uv run pytest                               # tests (ceux sur l'entrepôt sont i
 uv run ruff check .                         # lint
 ```
 
-### Export PDF des livrables Markdown (L1, L4, L7)
+### Livrables : export PDF (L1, L4, L7) et zip de dépôt
 
 ```bash
 uv run --with mistune python scripts/export_pdf.py   # → livrables/Camara_Lamine_<n>_…_102026.pdf
+uv run python scripts/package_livrables.py           # autres livrables + zip de dépôt
 ```
 
 Chrome (ou Edge) en mode headless, celui de Windows sous WSL ; connexion internet nécessaire pour

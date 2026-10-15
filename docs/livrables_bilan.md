@@ -18,13 +18,16 @@ orchestration répond aux besoins de l'entreprise.
 Zip **`Titre_du_projet_nom_prenom`** ; chaque livrable nommé
 **`Nom_Prenom_n°_nom_du_livrable_mmaaaa`** (date de démarrage → **102026**).
 
-- [ ] `Camara_Lamine_1_rapport_exploration_102026.pdf`
-- [ ] `Camara_Lamine_2_scripts_extraction_102026` (.py ou dossier zippé `checkit/extract/`)
-- [ ] `Camara_Lamine_3_pipeline_transformation_102026` (.py ou dossier zippé `checkit/transform/`)
-- [ ] `Camara_Lamine_4_schema_donnees_102026.pdf` (+ source Mermaid)
-- [ ] `Camara_Lamine_5_flux_etl_airflow_102026.py` (+ captures UI et logs d'exécution)
-- [ ] `Camara_Lamine_6_dashboard_kpi_102026.py`
-- [ ] `Camara_Lamine_7_plan_monitoring_102026.pdf`
+- [x] `Camara_Lamine_1_rapport_exploration_102026.pdf` (8 pages)
+- [x] `Camara_Lamine_2_scripts_extraction_102026.zip` (`checkit/extract/` + `config`, `logging_utils`)
+- [x] `Camara_Lamine_3_pipeline_transformation_102026.zip` (`checkit/transform/` + `config`, `logging_utils`)
+- [x] `Camara_Lamine_4_schema_donnees_102026.pdf` (5 pages ; source Mermaid dans `docs/modele_conceptuel_donnees.md`)
+- [x] `Camara_Lamine_5_flux_etl_airflow_102026.py` + `…_preuves_102026.zip` (14 captures, journaux Airflow des runs du 14/10, de l'échec contrôlé et du 15/10)
+- [x] `Camara_Lamine_6_dashboard_kpi_102026.py`
+- [x] `Camara_Lamine_7_plan_monitoring_102026.pdf` (5 pages)
+- [x] Zip de dépôt `Extrayez_des_donnees_multimodales_de_sites_web_Camara_Lamine.zip` (8 fichiers)
+- Reconstruction : `uv run --with mistune python scripts/export_pdf.py` puis
+  `uv run python scripts/package_livrables.py` (zips et copies `.py` non versionnés, PDF versionnés)
 - [ ] Vérifier avec le mentor : livrables multi-fichiers (paquet `checkit`) → dossier zippé accepté ?
 
 ## Démonstration (préparation)
